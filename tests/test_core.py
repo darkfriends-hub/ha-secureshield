@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "secureshield"))
 
-from scanner import backends, engine, images, risk, source  # noqa: E402
+from scanner import backends, engine, images, risk, score, source  # noqa: E402
 from scanner.gate import Gate  # noqa: E402
 from scanner.store import Store  # noqa: E402
 
@@ -176,3 +176,22 @@ class Select(unittest.TestCase):
     def test_unknown_name(self):
         with self.assertRaises(ValueError):
             source.select(self.APPS, "x")
+
+
+class Score(unittest.TestCase):
+    def test_clean_is_zero_and_unscanned_is_none(self):
+        self.assertEqual(score.compute([], [], True)[0], 0)
+        self.assertIsNone(score.compute([], [], False)[0])
+
+    def test_more_risk_means_higher_score_and_stays_below_100(self):
+        f = lambda s: {"severity": s, "id": "CVE-1", "pkg": "p", "version": "1", "fixed": "2"}
+        low = score.compute([f("medium")], [], True)[0]
+        high = score.compute([f("critical")] * 3, [], True)[0]
+        huge = score.compute([f("critical")] * 500, [], True)[0]
+        self.assertTrue(0 < low < high < huge <= 100)
+
+    def test_summary_names_worst_finding_and_permission(self):
+        f = {"severity": "critical", "id": "CVE-9", "pkg": "openssl", "version": "1.0", "fixed": ""}
+        _, s = score.compute([f], [{"severity": "high", "title": "Privileged"}], True)
+        self.assertTrue(any("CVE-9" in x and "no fix" in x for x in s))
+        self.assertTrue(any("Privileged" in x for x in s))

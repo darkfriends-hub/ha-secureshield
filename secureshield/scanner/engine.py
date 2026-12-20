@@ -1,7 +1,7 @@
 """Scan one app definition and produce a verdict."""
 import time
 
-from . import backends, images, risk
+from . import backends, images, risk, score as scoring
 from .models import at_least, rank
 
 DEFAULTS = {"scanner": "grype", "arch": "auto", "fixable_only": True, "warn_severity": "high",
@@ -66,7 +66,8 @@ def scan_app(app, opts, runners=None):
     if not results:
         verdict = "unscanned"
         reasons = ["Nothing to scan: " + (notes[0] if notes else "no image")]
-    return {"name": app["name"], "slug": app["slug"], "version": app["version"], "origin": app.get("origin"),
+    score, summary = scoring.compute(relevant, perms, bool(results))
+    return {"score": score, "summary": summary, "name": app["name"], "slug": app["slug"], "version": app["version"], "origin": app.get("origin"),
             "scanned_at": int(time.time()), "verdict": verdict, "reasons": reasons, "permissions": perms,
             "images": results, "errors": errors, "notes": notes,
             "options": {k: opts[k] for k in DEFAULTS}}

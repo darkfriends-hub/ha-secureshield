@@ -14,8 +14,15 @@ select{font:inherit;padding:5px;border-radius:6px;border:1px solid var(--bd);bac
 input{flex:1;min-width:220px}.mut{color:var(--mut);font-size:13px}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:3px 6px;border-bottom:1px solid var(--bd)}
 pre{white-space:pre-wrap;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.tile{border:1px solid var(--bd);border-left:8px solid var(--mut);border-radius:8px;padding:10px 12px}
+.tile .sc{font-size:28px;font-weight:700;line-height:1;min-width:48px;text-align:center;border-radius:8px;padding:6px 4px;color:#fff;background:var(--mut)}
+.tile .info{font-size:12.5px;margin-top:6px}.legend{height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(120,65%,40%),hsl(60,65%,40%),hsl(0,65%,40%));margin:4px 0}
 </style></head><body>
 <h1>SecureShield</h1><div class="mut" id="meta"></div>
+<h2>App overview</h2>
+<div class="mut">Risk score 0 to 100 (0 = clean, 100 = very risky) from CVEs that count under your settings plus requested permissions.</div>
+<div class="legend"></div><div id="tiles" class="grid"></div>
 <h2>Pending app updates</h2><div id="pending"></div>
 <h2>Check an installed app</h2><div class="row"><select id="inst"></select><button id="scani">Scan</button></div>
 <h2>Check one app before installing</h2>
@@ -51,6 +58,19 @@ async function refresh(){let s;try{s=await api('api/state')}catch(e){$('msg').te
  const R=$('results');R.replaceChildren();Object.entries(s.results).sort((a,b)=>b[1].scanned_at-a[1].scanned_at).slice(0,30).forEach(([k,r])=>{
   const c=el('div','card'),row=el('div','row');row.append(el('b','',r.name),el('span','mut',r.version),el('span','grow'),badge(r.verdict),el('span','mut',new Date(r.scanned_at*1000).toLocaleString()));
   c.append(row,details(r));R.appendChild(c)});
+ const T=$('tiles');T.replaceChildren();const latest={};
+ Object.values(s.results).forEach(r=>{if(!latest[r.slug]||latest[r.slug].scanned_at<r.scanned_at)latest[r.slug]=r});
+ const rows=s.installed.map(a=>({a,r:latest[a.slug]}));Object.values(latest).forEach(r=>{if(!s.installed.some(a=>a.slug==r.slug))rows.push({a:{slug:r.slug,name:r.name,version:r.version},r})});
+ rows.sort((x,y)=>((y.r&&y.r.score)??-1)-((x.r&&x.r.score)??-1));
+ rows.forEach(({a,r})=>{const sc=r&&r.score!=null?r.score:null,col=sc==null?'#888':'hsl('+Math.round(120*(1-sc/100))+',65%,40%)';
+  const t=el('div','tile');t.style.borderLeftColor=col;const h=el('div','row');const b=el('div','sc',sc==null?'–':String(sc));b.style.background=col;
+  const nm=el('div','grow');nm.append(el('b','',(r?r.name:a.name)),document.createElement('br'),el('span','mut','v'+(r?r.version:a.version)+(r?' · '+r.verdict:' · not scanned')));
+  h.append(b,nm);t.appendChild(h);
+  if(r&&r.summary)r.summary.forEach(x=>t.appendChild(el('div','info',x)));
+  else if(r&&r.reasons.length)t.appendChild(el('div','info',r.reasons.join('; ')));
+  else if(!r){const bt=el('button','','Scan');bt.style.marginTop='6px';bt.onclick=()=>api('api/scan_installed',{slug:a.slug}).then(()=>$('msg').textContent='Scan started: '+a.name).catch(e=>$('msg').textContent=e.message);t.appendChild(bt)}
+  if(r&&s.busy.some(k=>k.startsWith(r.slug+'@')))t.appendChild(el('div','mut','scanning…'));
+  if(r)t.appendChild(details(r));T.appendChild(t)});
  const I=$('inst');if(!I.dataset.n||I.dataset.n!=String(s.installed.length)){I.replaceChildren();s.installed.forEach(a=>{const o=el('option','',a.name+' '+a.version);o.value=a.slug;I.appendChild(o)});I.dataset.n=s.installed.length}
  $('log').textContent=s.log.join('\n')}
 async function scanUrl(app){try{const j=await api('api/scan',{url:$('url').value,app});const C=$('choose');C.replaceChildren();
