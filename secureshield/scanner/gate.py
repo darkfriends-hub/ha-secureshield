@@ -17,8 +17,8 @@ class Gate:
         self.log = []
         self.busy = set()
         self.lock = threading.Lock()
-        # image scans are heavy: run at most two at once
-        self.slots = threading.Semaphore(int(options.get("max_parallel_scans", 2)))
+        # image scans are heavy: run one at a time by default
+        self.slots = threading.Semaphore(int(options.get("max_parallel_scans", 1)))
 
     def _say(self, msg):
         print("[gate] " + msg, flush=True)
