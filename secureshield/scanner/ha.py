@@ -32,6 +32,16 @@ class HA:
                         "latest": info.get("version_latest") or a.get("version_latest"), "info": info})
         return out
 
+    def installed_apps(self):
+        return [{"slug": a["slug"], "name": a.get("name", a["slug"]), "version": a.get("version")}
+                for a in self._call("GET", "/addons").get("addons", []) if a.get("installed", True)]
+
+    def installed_definition(self, slug):
+        """Definition of one installed app at its current version."""
+        info = self._call("GET", "/addons/%s/info" % slug)
+        return self.app_definition({"slug": slug, "name": info.get("name", slug), "latest": info.get("version"),
+                                    "info": info})
+
     @staticmethod
     def app_definition(p):
         """Turn a Supervisor info dict into the config shape the scanner expects."""

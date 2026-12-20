@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "secureshield"))
 
-from scanner import backends, engine, images, risk  # noqa: E402
+from scanner import backends, engine, images, risk, source  # noqa: E402
 from scanner.gate import Gate  # noqa: E402
 from scanner.store import Store  # noqa: E402
 
@@ -156,3 +156,23 @@ class GateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Select(unittest.TestCase):
+    APPS = [{"origin": "a", "slug": "sa", "name": "A"}, {"origin": "b", "slug": "sb", "name": "B"}]
+
+    def test_one_app_is_picked(self):
+        self.assertEqual(source.select(self.APPS[:1])["origin"], "a")
+
+    def test_by_folder_or_slug(self):
+        self.assertEqual(source.select(self.APPS, "b")["slug"], "sb")
+        self.assertEqual(source.select(self.APPS, "sa")["origin"], "a")
+
+    def test_several_without_name_never_scans_all(self):
+        with self.assertRaises(source.ChooseApp) as c:
+            source.select(self.APPS)
+        self.assertEqual(len(c.exception.apps), 2)
+
+    def test_unknown_name(self):
+        with self.assertRaises(ValueError):
+            source.select(self.APPS, "x")

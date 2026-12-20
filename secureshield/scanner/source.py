@@ -2,6 +2,8 @@
 import json
 import os
 import re
+import time
+import urllib.error
 import urllib.request
 
 import yaml
@@ -10,12 +12,21 @@ MAX_APPS = 40
 UA = "ha-secureshield"
 
 
-def _get(url, token=None, timeout=20):
+def _get(url, token=None, timeout=20, tries=3):
+    """GET with a short retry: name resolution in a freshly started container can fail briefly."""
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     if token:
         req.add_header("Authorization", "Bearer " + token)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", "replace")
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, OSError):
+            if attempt == tries - 1:
+                raise
+            time.sleep(2 * (attempt + 1))
 
 
 def parse_github(url):
@@ -96,6 +107,24 @@ def from_path(path):
             if found:
                 apps.append(_app(found[0], found[1], d))
     return apps[:MAX_APPS]
+
+
+def select(apps, name=None):
+    """Pick exactly one app. Several apps without a name is an error that lists the choices."""
+    if name:
+        hit = [a for a in apps if name in (a["origin"], a["slug"], a["name"])]
+        if not hit:
+            raise ValueError("App '%s' not found. Available: %s" % (name, ", ".join(a["origin"] for a in apps)))
+        return hit[0]
+    if len(apps) == 1:
+        return apps[0]
+    raise ChooseApp(apps)
+
+
+class ChooseApp(Exception):
+    def __init__(self, apps):
+        super().__init__("Several apps found, choose one")
+        self.apps = apps
 
 
 def load(spec, token=None):

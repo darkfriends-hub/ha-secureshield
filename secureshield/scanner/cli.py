@@ -22,8 +22,9 @@ def options_from_env():
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="secureshield")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sc = sub.add_parser("scan", help="scan the apps of a GitHub repository URL or a local directory")
+    sc = sub.add_parser("scan", help="scan one app of a GitHub repository URL or a local directory")
     sc.add_argument("source")
+    sc.add_argument("--app", help="folder or slug of the one app to scan (required for repositories with several apps)")
     sc.add_argument("--scanner", choices=["grype", "trivy", "both"], default="both")
     sc.add_argument("--arch", choices=["auto", "amd64", "aarch64", "all"], default="auto")
     sc.add_argument("--block", choices=SEV, default="critical", help="exit code 2 at this CVE severity or above")
@@ -43,7 +44,17 @@ def main(argv=None):
         return 0
     opts = {"scanner": a.scanner, "arch": a.arch, "block_severity": a.block, "warn_severity": a.warn,
             "fixable_only": not a.all_vulns}
-    results = [engine.scan_app(app, opts) for app in source.load(a.source, a.github_token)]
+    apps = source.load(a.source, a.github_token)
+    try:
+        results = [engine.scan_app(source.select(apps, a.app), opts)]
+    except source.ChooseApp as c:
+        print("This repository has %d apps. Pick one with --app:" % len(c.apps), file=sys.stderr)
+        for x in c.apps:
+            print("  %s  (%s %s)" % (x["origin"], x["name"], x["version"]), file=sys.stderr)
+        return 64
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 64
     if a.json:
         print(json.dumps(results, indent=2))
     else:

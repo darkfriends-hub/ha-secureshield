@@ -65,7 +65,11 @@ def state(gate):
                     "key": key(p["slug"], p["latest"])} for p in gate.ha.pending_apps()]
     except Exception:
         pending = []
-    return {"pending": pending, "results": gate.store.data["results"], "overrides": gate.store.data["overrides"],
+    try:
+        installed = gate.ha.installed_apps()
+    except Exception:
+        installed = []
+    return {"pending": pending, "installed": installed, "results": gate.store.data["results"], "overrides": gate.store.data["overrides"],
             "busy": sorted(gate.busy), "backends": backends.available(), "log": gate.log,
             "options": {k: gate.opts.get(k) for k in ("scanner", "block_severity", "warn_severity", "fixable_only",
                                                        "auto_install", "auto_scan")}}
@@ -73,12 +77,20 @@ def state(gate):
 
 def route(gate, path, body):
     if path == "/api/scan":
+        # scans exactly one app; a repository with several apps returns the list to choose from
         apps = source.load(str(body["url"]), gate.opts.get("github_token") or None)
         if not apps:
-            raise ValueError("No apps found in that repository")
-        for a in apps:
-            threading.Thread(target=gate.scan_definition, args=(a,), daemon=True).start()
-        return {"started": [key(a["slug"], a["version"]) for a in apps]}
+            raise ValueError("No apps found at that address")
+        try:
+            a = source.select(apps, body.get("app") or None)
+        except source.ChooseApp as c:
+            return {"choose": [{"app": x["origin"], "name": x["name"], "version": x["version"]} for x in c.apps]}
+        threading.Thread(target=gate.scan_definition, args=(a,), daemon=True).start()
+        return {"started": key(a["slug"], a["version"])}
+    if path == "/api/scan_installed":
+        a = gate.ha.installed_definition(str(body["slug"]))
+        threading.Thread(target=gate.scan_definition, args=(a,), daemon=True).start()
+        return {"started": key(a["slug"], a["version"])}
     if path == "/api/rescan":
         for p in gate.ha.pending_apps():
             if p["slug"] == body["slug"]:

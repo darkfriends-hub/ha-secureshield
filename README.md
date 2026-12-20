@@ -41,7 +41,7 @@ then install **SecureShield** and open it from the sidebar.
 
 ```
 cd secureshield
-python3 -m scanner scan https://github.com/owner/addon-repo --scanner both --block high
+python3 -m scanner scan https://github.com/owner/addon-repo --app myapp --scanner both --block high
 ```
 
 Needs `grype` and/or `trivy` on the PATH. Exit code 0 approved, 1 warning, 2 blocked.

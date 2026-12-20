@@ -10,14 +10,17 @@ h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}
 .badge{padding:1px 8px;border-radius:10px;color:#fff;font-size:12px}
 .approved{background:var(--ok)}.warn{background:var(--warn)}.blocked{background:var(--bad)}.unscanned,.scanning{background:var(--mut)}
 button,input{font:inherit;padding:5px 10px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
+select{font:inherit;padding:5px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
 input{flex:1;min-width:220px}.mut{color:var(--mut);font-size:13px}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:3px 6px;border-bottom:1px solid var(--bd)}
 pre{white-space:pre-wrap;font-size:12px}
 </style></head><body>
 <h1>SecureShield</h1><div class="mut" id="meta"></div>
 <h2>Pending app updates</h2><div id="pending"></div>
-<h2>Check an app repository before installing</h2>
-<div class="row"><input id="url" placeholder="https://github.com/owner/repo"><button id="scan">Scan</button></div>
+<h2>Check an installed app</h2><div class="row"><select id="inst"></select><button id="scani">Scan</button></div>
+<h2>Check one app before installing</h2>
+<div class="row"><input id="url" placeholder="https://github.com/owner/repo"><button id="scan">Look up</button></div>
+<div id="choose" class="row"></div>
 <div class="mut" id="msg"></div>
 <h2>Results</h2><div id="results"></div>
 <h2>Log</h2><pre id="log" class="mut"></pre>
@@ -48,7 +51,12 @@ async function refresh(){let s;try{s=await api('api/state')}catch(e){$('msg').te
  const R=$('results');R.replaceChildren();Object.entries(s.results).sort((a,b)=>b[1].scanned_at-a[1].scanned_at).slice(0,30).forEach(([k,r])=>{
   const c=el('div','card'),row=el('div','row');row.append(el('b','',r.name),el('span','mut',r.version),el('span','grow'),badge(r.verdict),el('span','mut',new Date(r.scanned_at*1000).toLocaleString()));
   c.append(row,details(r));R.appendChild(c)});
+ const I=$('inst');if(!I.dataset.n||I.dataset.n!=String(s.installed.length)){I.replaceChildren();s.installed.forEach(a=>{const o=el('option','',a.name+' '+a.version);o.value=a.slug;I.appendChild(o)});I.dataset.n=s.installed.length}
  $('log').textContent=s.log.join('\n')}
-$('scan').onclick=async()=>{try{const j=await api('api/scan',{url:$('url').value});$('msg').textContent='Started '+j.started.length+' scan(s)'}catch(e){$('msg').textContent=e.message}};
+async function scanUrl(app){try{const j=await api('api/scan',{url:$('url').value,app});const C=$('choose');C.replaceChildren();
+ if(j.choose){$('msg').textContent='This repository has several apps. Pick the one you want to install:';j.choose.forEach(x=>{const b=el('button','',x.name+' '+x.version);b.onclick=()=>scanUrl(x.app);C.appendChild(b)})}
+ else $('msg').textContent='Scan started: '+j.started}catch(e){$('msg').textContent=e.message}}
+$('scan').onclick=()=>scanUrl();
+$('scani').onclick=async()=>{try{const j=await api('api/scan_installed',{slug:$('inst').value});$('msg').textContent='Scan started: '+j.started}catch(e){$('msg').textContent=e.message}};
 refresh();setInterval(refresh,5000);
 </script></body></html>

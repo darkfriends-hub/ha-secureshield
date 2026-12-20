@@ -11,11 +11,24 @@ class BackendError(RuntimeError):
     pass
 
 
+def _limits():
+    """Keep the scanners gentle on small hosts: one core, bounded Go heap, lowest CPU priority."""
+    env = os.environ.copy()
+    if os.environ.get("SCANNER_LOW_RESOURCE", "1") == "1":
+        env.setdefault("GOMAXPROCS", "1")
+        env.setdefault("GOMEMLIMIT", os.environ.get("SCANNER_GOMEMLIMIT", "600MiB"))
+        env.setdefault("GOGC", "50")
+    return env
+
+
 def _run(cmd, timeout):
+    env = _limits()
+    if os.environ.get("SCANNER_LOW_RESOURCE", "1") == "1" and shutil.which("nice"):
+        cmd = ["nice", "-n", "19"] + cmd
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=os.environ.copy())
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
     except FileNotFoundError:
-        raise BackendError("%s is not installed" % cmd[0])
+        raise BackendError("%s is not installed" % cmd[-1 if cmd[0] == "nice" else 0])
     except subprocess.TimeoutExpired:
         raise BackendError("%s timed out after %ss" % (cmd[0], timeout))
     if p.returncode != 0:
