@@ -19,6 +19,7 @@ class Gate:
         self.lock = threading.Lock()
 
     def _say(self, msg):
+        print("[gate] " + msg, flush=True)
         self.log = (self.log + ["%s %s" % (time.strftime("%H:%M:%S"), msg)])[-100:]
 
     def scan_definition(self, app, k=None):
@@ -68,6 +69,7 @@ class Gate:
                     self._say("Auto-install of %s failed: %s" % (k, e))
 
     def loop(self):
+        print("[gate] background loop started", flush=True)
         interval = max(15, int(self.opts.get("scan_interval_minutes", 60))) * 60
         while True:
             if self.opts.get("auto_scan", True):

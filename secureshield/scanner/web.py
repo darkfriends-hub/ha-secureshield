@@ -14,8 +14,8 @@ UI = os.path.join(os.path.dirname(__file__), "ui.html")
 
 def make_handler(gate, restrict):
     class H(BaseHTTPRequestHandler):
-        def log_message(self, *a):
-            pass
+        def log_message(self, fmt, *a):
+            print("[web] " + fmt % a, flush=True)
 
         def _send(self, code, body, ctype="application/json"):
             raw = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -93,5 +93,8 @@ def route(gate, path, body):
 
 
 def serve(gate, port=8099, restrict=True):
+    server = ThreadingHTTPServer(("0.0.0.0", port), make_handler(gate, restrict))
+    server.daemon_threads = True
+    print("[web] listening on 0.0.0.0:%d (restrict=%s)" % (port, restrict), flush=True)
     threading.Thread(target=gate.loop, daemon=True).start()
-    ThreadingHTTPServer(("0.0.0.0", port), make_handler(gate, restrict)).serve_forever()
+    server.serve_forever()
