@@ -1,2 +1,2 @@
 # ha-secureshield
-Schwachstellenscaner für HomeAssistant
+Pre-install scanner and update gate for Home Assistant apps
