@@ -17,6 +17,8 @@ class Gate:
         self.log = []
         self.busy = set()
         self.lock = threading.Lock()
+        # image scans are heavy: run at most two at once
+        self.slots = threading.Semaphore(int(options.get("max_parallel_scans", 2)))
 
     def _say(self, msg):
         print("[gate] " + msg, flush=True)
@@ -29,7 +31,8 @@ class Gate:
                 return
             self.busy.add(k)
         try:
-            self.store.put_result(k, self.scan(app, self.opts))
+            with self.slots:
+                self.store.put_result(k, self.scan(app, self.opts))
         except Exception as e:
             traceback.print_exc()
             self._say("Scan of %s failed: %s" % (k, e))

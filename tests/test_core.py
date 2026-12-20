@@ -100,6 +100,7 @@ class Verdict(unittest.TestCase):
     def test_nothing_to_scan(self):
         r = engine.scan_app(app(image=None), {"scanner": "grype"}, fake_runners())
         self.assertEqual(r["verdict"], "unscanned")
+        self.assertTrue(r["reasons"][0].startswith("Nothing to scan"))
 
 
 class FakeHA:

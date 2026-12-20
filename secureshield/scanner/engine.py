@@ -65,7 +65,7 @@ def scan_app(app, opts, runners=None):
         verdict = "warn" if warn else "approved"
     if not results:
         verdict = "unscanned"
-        reasons = reasons or ["Nothing to scan"]
+        reasons = ["Nothing to scan: " + (notes[0] if notes else "no image")]
     return {"name": app["name"], "slug": app["slug"], "version": app["version"], "origin": app.get("origin"),
             "scanned_at": int(time.time()), "verdict": verdict, "reasons": reasons, "permissions": perms,
             "images": results, "errors": errors, "notes": notes,
