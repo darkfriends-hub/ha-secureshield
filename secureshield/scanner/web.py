@@ -1,0 +1,97 @@
+"""Ingress web panel and JSON API (stdlib only)."""
+import json
+import os
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from . import backends, source
+from .gate import Gate, key
+from .ha import HA
+
+ALLOWED_CLIENTS = {"172.30.32.2", "127.0.0.1", "::1"}
+UI = os.path.join(os.path.dirname(__file__), "ui.html")
+
+
+def make_handler(gate, restrict):
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code, body, ctype="application/json"):
+            raw = body if isinstance(body, bytes) else json.dumps(body).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def _ok(self):
+            if restrict and self.client_address[0] not in ALLOWED_CLIENTS:
+                self._send(403, {"error": "forbidden"})
+                return False
+            return True
+
+        def do_GET(self):
+            if not self._ok():
+                return
+            path = self.path.split("?")[0]
+            if path in ("/", "/index.html"):
+                self._send(200, open(UI, "rb").read(), "text/html; charset=utf-8")
+            elif path == "/api/state":
+                self._send(200, state(gate))
+            else:
+                self._send(404, {"error": "not found"})
+
+        def do_POST(self):
+            if not self._ok():
+                return
+            if "application/json" not in (self.headers.get("Content-Type") or ""):
+                return self._send(415, {"error": "json required"})
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                self._send(200, route(gate, self.path.split("?")[0], body))
+            except PermissionError as e:
+                self._send(409, {"error": str(e)})
+            except Exception as e:
+                self._send(400, {"error": str(e)})
+    return H
+
+
+def state(gate):
+    try:
+        pending = [{"slug": p["slug"], "name": p["name"], "installed": p["installed"], "latest": p["latest"],
+                    "key": key(p["slug"], p["latest"])} for p in gate.ha.pending_apps()]
+    except Exception:
+        pending = []
+    return {"pending": pending, "results": gate.store.data["results"], "overrides": gate.store.data["overrides"],
+            "busy": sorted(gate.busy), "backends": backends.available(), "log": gate.log,
+            "options": {k: gate.opts.get(k) for k in ("scanner", "block_severity", "warn_severity", "fixable_only",
+                                                       "auto_install", "auto_scan")}}
+
+
+def route(gate, path, body):
+    if path == "/api/scan":
+        apps = source.load(str(body["url"]), gate.opts.get("github_token") or None)
+        if not apps:
+            raise ValueError("No apps found in that repository")
+        for a in apps:
+            threading.Thread(target=gate.scan_definition, args=(a,), daemon=True).start()
+        return {"started": [key(a["slug"], a["version"]) for a in apps]}
+    if path == "/api/rescan":
+        for p in gate.ha.pending_apps():
+            if p["slug"] == body["slug"]:
+                threading.Thread(target=gate.scan_definition, args=(HA.app_definition(p), key(p["slug"], p["latest"])),
+                                 daemon=True).start()
+                return {"started": key(p["slug"], p["latest"])}
+        raise ValueError("No pending update for that app")
+    if path == "/api/install":
+        gate.install(str(body["slug"]), str(body["version"]), bool(body.get("override")))
+        return {"installing": True}
+    raise ValueError("unknown endpoint")
+
+
+def serve(gate, port=8099, restrict=True):
+    threading.Thread(target=gate.loop, daemon=True).start()
+    ThreadingHTTPServer(("0.0.0.0", port), make_handler(gate, restrict)).serve_forever()

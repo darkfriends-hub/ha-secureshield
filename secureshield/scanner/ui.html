@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SecureShield</title>
+<style>
+:root{color-scheme:light dark;--bd:#8884;--ok:#2e7d32;--warn:#ed8f00;--bad:#c62828;--mut:#888}
+body{font:15px system-ui,sans-serif;margin:0;padding:16px;max-width:1000px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}
+.card{border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.badge{padding:1px 8px;border-radius:10px;color:#fff;font-size:12px}
+.approved{background:var(--ok)}.warn{background:var(--warn)}.blocked{background:var(--bad)}.unscanned,.scanning{background:var(--mut)}
+button,input{font:inherit;padding:5px 10px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
+input{flex:1;min-width:220px}.mut{color:var(--mut);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:3px 6px;border-bottom:1px solid var(--bd)}
+pre{white-space:pre-wrap;font-size:12px}
+</style></head><body>
+<h1>SecureShield</h1><div class="mut" id="meta"></div>
+<h2>Pending app updates</h2><div id="pending"></div>
+<h2>Check an app repository before installing</h2>
+<div class="row"><input id="url" placeholder="https://github.com/owner/repo"><button id="scan">Scan</button></div>
+<div class="mut" id="msg"></div>
+<h2>Results</h2><div id="results"></div>
+<h2>Log</h2><pre id="log" class="mut"></pre>
+<script>
+const $=id=>document.getElementById(id);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+async function api(p,body){const r=await fetch(p,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);
+ const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+function badge(v){return el('span','badge '+v,v)}
+function details(r){const d=document.createElement('details');d.appendChild(el('summary','mut','Details'));
+ if(r.reasons.length)d.appendChild(el('div','',r.reasons.join('; ')));
+ if(r.permissions.length){const t=el('table');r.permissions.forEach(p=>{const tr=el('tr');tr.append(el('td','',p.severity),el('td','',p.title));t.appendChild(tr)});d.appendChild(el('div','mut','Permissions'));d.appendChild(t)}
+ r.images.forEach(i=>{d.appendChild(el('div','mut',i.image+' ('+i.arch+(i.digest?', '+i.digest:'')+') — '+Object.entries(i.counts).map(e=>e[1]+' '+e[0]).join(', ')+' via '+i.scanners.join('+')));
+  const t=el('table');i.findings.filter(f=>f.severity=='critical'||f.severity=='high').slice(0,25).forEach(f=>{const tr=el('tr');
+   tr.append(el('td','',f.severity),el('td','',f.id),el('td','',f.pkg+' '+f.version),el('td','',f.fixed?'fix: '+f.fixed:'no fix'),el('td','',f.sources.join('+')));t.appendChild(tr)});d.appendChild(t)});
+ r.errors.concat(r.notes).forEach(n=>d.appendChild(el('div','mut',n)));return d}
+async function install(p,override){try{await api('api/install',{slug:p.slug,version:p.latest,override});$('msg').textContent='Installing '+p.name+'…'}catch(e){$('msg').textContent=e.message}}
+async function refresh(){let s;try{s=await api('api/state')}catch(e){$('msg').textContent=e.message;return}
+ $('meta').textContent='Scanner: '+s.options.scanner+' · block ≥ '+s.options.block_severity+' · warn ≥ '+s.options.warn_severity+' · fixable only: '+s.options.fixable_only+' · auto-install: '+s.options.auto_install+' · grype '+(s.backends.grype?'ok':'missing')+', trivy '+(s.backends.trivy?'ok':'missing');
+ const P=$('pending');P.replaceChildren();if(!s.pending.length)P.appendChild(el('div','mut','No pending app updates.'));
+ s.pending.forEach(p=>{const r=s.results[p.key],c=el('div','card'),row=el('div','row');
+  row.append(el('b','',p.name),el('span','mut',p.installed+' → '+p.latest),el('span','grow'));
+  row.appendChild(s.busy.includes(p.key)?badge('scanning'):r?badge(r.verdict):badge('unscanned'));
+  const sc=el('button','','Rescan');sc.onclick=()=>api('api/rescan',{slug:p.slug}).catch(e=>$('msg').textContent=e.message);row.appendChild(sc);
+  if(r&&r.verdict=='approved'||s.overrides[p.key]){const b=el('button','','Install');b.onclick=()=>install(p,false);row.appendChild(b)}
+  else if(r){const b=el('button','','Install anyway');b.onclick=()=>{if(confirm('Install '+p.name+' '+p.latest+' despite the '+r.verdict+' verdict?'))install(p,true)};row.appendChild(b)}
+  c.appendChild(row);if(r)c.appendChild(details(r));P.appendChild(c)});
+ const R=$('results');R.replaceChildren();Object.entries(s.results).sort((a,b)=>b[1].scanned_at-a[1].scanned_at).slice(0,30).forEach(([k,r])=>{
+  const c=el('div','card'),row=el('div','row');row.append(el('b','',r.name),el('span','mut',r.version),el('span','grow'),badge(r.verdict),el('span','mut',new Date(r.scanned_at*1000).toLocaleString()));
+  c.append(row,details(r));R.appendChild(c)});
+ $('log').textContent=s.log.join('\n')}
+$('scan').onclick=async()=>{try{const j=await api('api/scan',{url:$('url').value});$('msg').textContent='Started '+j.started.length+' scan(s)'}catch(e){$('msg').textContent=e.message}};
+refresh();setInterval(refresh,5000);
+</script></body></html>
