@@ -4,7 +4,7 @@ Pre-install vulnerability scanner and update gate for Home Assistant apps (add-o
 Scans app images with **Grype**, **Trivy** or **both** (results are merged and deduplicated) and checks the
 permissions an app requests. Updates are only installed once SecureShield has approved that exact version.
 
-> Status: 0.1.0, early. The core logic is unit-tested with mocked scanners. The container build and the
+> Status: 0.1.x, early. The core logic is unit-tested with mocked scanners. The container build and the
 > Supervisor integration have **not** yet been tested on a real Home Assistant. See "Known gaps".
 
 ## Install
