@@ -3,6 +3,8 @@ import json
 import os
 import shutil
 import subprocess
+import threading
+import time
 
 from .models import norm_sev
 
@@ -21,19 +23,50 @@ def _limits():
     return env
 
 
+def _tool(cmd):
+    """Name of the scanner in a command that may be wrapped in nice."""
+    return cmd[3] if cmd[0] == "nice" else cmd[0]
+
+
 def _run(cmd, timeout):
+    """Run a scanner, return stdout. Its progress output (stderr) goes to the app log while it runs."""
     env = _limits()
     if os.environ.get("SCANNER_LOW_RESOURCE", "1") == "1" and shutil.which("nice"):
         cmd = ["nice", "-n", "19"] + cmd
+    tool = _tool(cmd)
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
     except FileNotFoundError:
-        raise BackendError("%s is not installed" % cmd[-1 if cmd[0] == "nice" else 0])
+        raise BackendError("%s is not installed" % tool)
+    tail, out = [], []
+
+    def pump_err():
+        last = 0.0
+        for line in p.stderr:
+            line = line.strip()
+            if line:
+                tail.append(line)
+                del tail[:-20]
+                if time.time() - last > 10:  # progress bars are noisy: one line per 10 s
+                    last = time.time()
+                    print("[%s] %s" % (tool, line[-200:]), flush=True)
+
+    def pump_out():
+        out.append(p.stdout.read())
+
+    threads = [threading.Thread(target=pump_err, daemon=True), threading.Thread(target=pump_out, daemon=True)]
+    for t in threads:
+        t.start()
+    try:
+        p.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
-        raise BackendError("%s timed out after %ss" % (cmd[0], timeout))
+        p.kill()
+        raise BackendError("%s timed out after %ss. Last output: %s" % (tool, timeout, " | ".join(tail[-3:])[-300:]))
+    for t in threads:
+        t.join(5)
     if p.returncode != 0:
-        raise BackendError("%s failed: %s" % (cmd[0], (p.stderr or p.stdout).strip()[-400:]))
-    return p.stdout
+        raise BackendError("%s failed: %s" % (tool, " | ".join(tail[-3:])[-400:]))
+    return "".join(out)
 
 
 def available():
@@ -64,7 +97,7 @@ def parse_trivy(data):
 
 
 def run_grype(ref, platform=None, timeout=900):
-    cmd = ["grype", "registry:" + ref, "-o", "json", "-q"]
+    cmd = ["grype", "registry:" + ref, "-o", "json", "-v"]
     if platform:
         cmd += ["--platform", platform]
     return parse_grype(json.loads(_run(cmd, timeout)))

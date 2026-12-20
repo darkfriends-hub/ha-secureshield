@@ -1,7 +1,10 @@
 # Changelog
 
 ## 0.1.8
-- New app overview in the panel: one tile per app with a risk score from 0 (clean) to 100 (very risky), coloured from green to red, plus a short summary of the worst findings and risky permissions.
+- New panel: summary numbers on top, filter tabs, sorting, cards or table view. Each app shows a risk score (0 to 10, green to red), an exposure badge (host network or published ports, Ingress only, none), a short summary and chips for the worst findings and risky permissions.
+- "Scan all apps" scans every installed app one after another, after a confirmation.
+- Not included yet: scanning integrations and dashboard cards, and disabling an app from the panel.
+- The scanner's progress is written to the app log while it runs, and a timeout shows its last output.
 - Longer retry when name resolution fails right after the app starts.
 
 ## 0.1.7
