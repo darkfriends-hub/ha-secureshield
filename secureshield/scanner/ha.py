@@ -73,7 +73,7 @@ class HA:
         cfg = {k: info.get(k) for k in ("privileged", "full_access", "host_network", "host_pid", "host_ipc",
                                         "host_dbus", "docker_api", "hassio_role", "apparmor", "devices",
                                         "kernel_modules", "homeassistant_api", "auth_api", "uart", "usb", "gpio",
-                                        "audio", "video", "stage")}
+                                        "audio", "video", "stage", "network", "ports", "ingress", "webui")}
         cfg.update({"image": image, "version": p["latest"], "arch": [info.get("arch") or "amd64"]})
         # the info API reports the image of the installed arch already resolved
         a = info.get("arch")

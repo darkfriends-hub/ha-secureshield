@@ -33,3 +33,21 @@ def summary(relevant, perms):
     if risky:
         out.append("Permissions: " + "; ".join(p["title"] for p in risky[:2]))
     return out
+
+
+def chips(relevant, perms, limit=4):
+    """Short labels for the card: worst findings first, then risky permissions."""
+    out, seen = [], set()
+    for f in sorted(relevant, key=lambda f: ORDER.index(f["severity"]) if f["severity"] in ORDER else 9):
+        if f["severity"] not in ("critical", "high"):
+            break
+        label = "%s · %s" % (f["id"], f["pkg"])
+        if label not in seen:
+            seen.add(label)
+            out.append({"text": label, "severity": f["severity"]})
+        if len(out) >= 3:
+            break
+    for p in perms:
+        if p["severity"] in ("critical", "high", "medium") and len(out) < limit:
+            out.append({"text": p["title"], "severity": p["severity"]})
+    return out[:limit]

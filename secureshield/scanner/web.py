@@ -87,6 +87,16 @@ def route(gate, path, body):
             return {"choose": [{"app": x["origin"], "name": x["name"], "version": x["version"]} for x in c.apps]}
         threading.Thread(target=gate.scan_definition, args=(a,), daemon=True).start()
         return {"started": key(a["slug"], a["version"])}
+    if path == "/api/scan_all_installed":
+        # queued behind the one-scan-at-a-time limit, so apps are scanned one after another
+        def run():
+            for a in gate.ha.installed_apps():
+                try:
+                    gate.scan_definition(gate.ha.installed_definition(a["slug"]))
+                except Exception as e:
+                    gate._say("Scan of %s failed: %s" % (a["slug"], e))
+        threading.Thread(target=run, daemon=True).start()
+        return {"started": "all installed apps, one after another"}
     if path == "/api/scan_installed":
         a = gate.ha.installed_definition(str(body["slug"]))
         threading.Thread(target=gate.scan_definition, args=(a,), daemon=True).start()

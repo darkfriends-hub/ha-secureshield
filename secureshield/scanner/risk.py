@@ -52,3 +52,15 @@ def assess(cfg):
     if str(cfg.get("stage") or "stable") in ("experimental", "deprecated"):
         out.append(_f("stage", "low", "Stage: " + str(cfg["stage"])))
     return out
+
+
+def exposure(cfg):
+    """How reachable the app is from the network: high (host network or published ports),
+    medium (web UI through Ingress only), low (nothing)."""
+    ports = cfg.get("ports") or cfg.get("network") or {}
+    published = isinstance(ports, dict) and any(v for v in ports.values())
+    if cfg.get("host_network") or published:
+        return "high"
+    if cfg.get("ingress") or cfg.get("webui"):
+        return "medium"
+    return "low"

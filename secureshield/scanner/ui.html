@@ -2,81 +2,118 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SecureShield</title>
 <style>
-:root{color-scheme:light dark;--bd:#8884;--ok:#2e7d32;--warn:#ed8f00;--bad:#c62828;--mut:#888}
-body{font:15px system-ui,sans-serif;margin:0;padding:16px;max-width:1000px}
-h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}
-.card{border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin:8px 0}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
-.badge{padding:1px 8px;border-radius:10px;color:#fff;font-size:12px}
-.approved{background:var(--ok)}.warn{background:var(--warn)}.blocked{background:var(--bad)}.unscanned,.scanning{background:var(--mut)}
-button,input{font:inherit;padding:5px 10px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
-select{font:inherit;padding:5px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
-input{flex:1;min-width:220px}.mut{color:var(--mut);font-size:13px}
-table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:3px 6px;border-bottom:1px solid var(--bd)}
+:root{color-scheme:light dark;--bd:#8885;--mut:#888;--bg:#8881;--ok:#2e7d32;--warn:#ed8f00;--bad:#c62828}
+*{box-sizing:border-box}
+body{font:14px system-ui,sans-serif;margin:0;padding:16px;max-width:1200px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:26px 0 8px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.grow{flex:1}.mut{color:var(--mut);font-size:12.5px}
+button,select,input{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:inherit;cursor:pointer}
+button.primary{background:#1976d2;border-color:#1976d2;color:#fff}
+input{flex:1;min-width:220px;cursor:text}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+.kpi{border:1px solid var(--bd);border-radius:10px;padding:12px 16px}.kpi .l{color:var(--mut);font-size:13px}.kpi .v{font-size:26px;font-weight:700}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}
+.tabs{display:flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.tabs button{border:0;border-radius:0;border-right:1px solid var(--bd)}.tabs button:last-child{border-right:0}.tabs button.on{background:var(--bg);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.card{border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.head{display:flex;gap:10px;align-items:center}
+.ico{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;flex:none}
+.type{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.name{font-weight:600;font-size:15px}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.pill{border-radius:12px;padding:2px 10px;font-size:12px;border:1px solid transparent;color:#fff}
+.chip{border-radius:10px;padding:1px 8px;font-size:11.5px;border:1px solid var(--bd)}
+.chip.critical,.chip.high{border-color:#c62828;color:#c62828}.chip.medium{border-color:#ed8f00;color:#ed8f00}
+.sub{font-size:13px;min-height:2.6em}
+.acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}.acts button{padding:4px 12px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd)}
+details table{font-size:12px}details{font-size:12.5px}
 pre{white-space:pre-wrap;font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.tile{border:1px solid var(--bd);border-left:8px solid var(--mut);border-radius:8px;padding:10px 12px}
-.tile .sc{font-size:28px;font-weight:700;line-height:1;min-width:48px;text-align:center;border-radius:8px;padding:6px 4px;color:#fff;background:var(--mut)}
-.tile .info{font-size:12.5px;margin-top:6px}.legend{height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(120,65%,40%),hsl(60,65%,40%),hsl(0,65%,40%));margin:4px 0}
+.later{opacity:.55}
 </style></head><body>
-<h1>SecureShield</h1><div class="mut" id="meta"></div>
-<h2>App overview</h2>
-<div class="mut">Risk score 0 to 100 (0 = clean, 100 = very risky) from CVEs that count under your settings plus requested permissions.</div>
-<div class="legend"></div><div id="tiles" class="grid"></div>
-<h2>Pending app updates</h2><div id="pending"></div>
-<h2>Check an installed app</h2><div class="row"><select id="inst"></select><button id="scani">Scan</button></div>
-<h2>Check one app before installing</h2>
-<div class="row"><input id="url" placeholder="https://github.com/owner/repo"><button id="scan">Look up</button></div>
-<div id="choose" class="row"></div>
+<div class="top"><div class="ico" style="background:#1976d2">&#128737;</div>
+ <div class="grow"><h1>SecureShield</h1><div class="mut" id="sub"></div></div>
+ <button class="primary" id="all">Scan all apps</button></div>
+<div class="kpis" id="kpis"></div>
+<div class="bar">
+ <div class="tabs" id="tabs"></div><span class="grow"></span>
+ <select id="sort"><option value="sev">Sort: Severity (high to low)</option><option value="name">Sort: Name</option><option value="exp">Sort: Exposure</option></select>
+ <select id="type" disabled title="Integrations and dashboard cards are not scanned yet"><option>Type: Apps</option></select>
+ <div class="tabs" id="view"><button data-v="cards" class="on">Cards</button><button data-v="table">Table</button></div>
+</div>
 <div class="mut" id="msg"></div>
-<h2>Results</h2><div id="results"></div>
+<div id="list"></div>
+
+<h2>Pending app updates</h2><div id="pending"></div>
+<h2>Check one app before installing</h2>
+<div class="bar"><input id="url" placeholder="https://github.com/owner/repo"><button id="scan">Look up</button></div>
+<div class="bar" id="choose"></div>
 <h2>Log</h2><pre id="log" class="mut"></pre>
 <script>
 const $=id=>document.getElementById(id);
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 async function api(p,body){const r=await fetch(p,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);
  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
-function badge(v){return el('span','badge '+v,v)}
-function details(r){const d=document.createElement('details');d.appendChild(el('summary','mut','Details'));
+const col=sc=>sc==null?'#888':'hsl('+Math.round(120*(1-sc/100))+',62%,40%)';
+const EXP={high:['High exposure','#c62828'],medium:['Medium exposure','#ed8f00'],low:['Low exposure','#2e7d32']};
+const expRank={high:0,medium:1,low:2};
+let S=null,tab='all',view='cards';
+const score10=s=>(s/10).toFixed(1).replace(/\.0$/,'');
+function status(r){if(!r||r.score==null)return 'none';return r.verdict=='blocked'?'bad':r.verdict=='warn'?'warn':'ok'}
+function label(r){const k=status(r);return k=='bad'?'Critical threat':k=='warn'?'Risks found':k=='ok'?'Passed':'Not scanned'}
+function details(r){const d=document.createElement('details');d.appendChild(el('summary','mut','View details'));
  if(r.reasons.length)d.appendChild(el('div','',r.reasons.join('; ')));
  if(r.permissions.length){const t=el('table');r.permissions.forEach(p=>{const tr=el('tr');tr.append(el('td','',p.severity),el('td','',p.title));t.appendChild(tr)});d.appendChild(el('div','mut','Permissions'));d.appendChild(t)}
  r.images.forEach(i=>{d.appendChild(el('div','mut',i.image+' ('+i.arch+(i.digest?', '+i.digest:'')+') — '+Object.entries(i.counts).map(e=>e[1]+' '+e[0]).join(', ')+' via '+i.scanners.join('+')));
   const t=el('table');i.findings.filter(f=>f.severity=='critical'||f.severity=='high').slice(0,25).forEach(f=>{const tr=el('tr');
    tr.append(el('td','',f.severity),el('td','',f.id),el('td','',f.pkg+' '+f.version),el('td','',f.fixed?'fix: '+f.fixed:'no fix'),el('td','',f.sources.join('+')));t.appendChild(tr)});d.appendChild(t)});
  r.errors.concat(r.notes).forEach(n=>d.appendChild(el('div','mut',n)));return d}
-async function install(p,override){try{await api('api/install',{slug:p.slug,version:p.latest,override});$('msg').textContent='Installing '+p.name+'…'}catch(e){$('msg').textContent=e.message}}
-async function refresh(){let s;try{s=await api('api/state')}catch(e){$('msg').textContent=e.message;return}
- $('meta').textContent='Scanner: '+s.options.scanner+' · block ≥ '+s.options.block_severity+' · warn ≥ '+s.options.warn_severity+' · fixable only: '+s.options.fixable_only+' · auto-install: '+s.options.auto_install+' · grype '+(s.backends.grype?'ok':'missing')+', trivy '+(s.backends.trivy?'ok':'missing');
- const P=$('pending');P.replaceChildren();if(!s.pending.length)P.appendChild(el('div','mut','No pending app updates.'));
- s.pending.forEach(p=>{const r=s.results[p.key],c=el('div','card'),row=el('div','row');
-  row.append(el('b','',p.name),el('span','mut',p.installed+' → '+p.latest),el('span','grow'));
-  row.appendChild(s.busy.includes(p.key)?badge('scanning'):r?badge(r.verdict):badge('unscanned'));
-  const sc=el('button','','Rescan');sc.onclick=()=>api('api/rescan',{slug:p.slug}).catch(e=>$('msg').textContent=e.message);row.appendChild(sc);
-  if(r&&r.verdict=='approved'||s.overrides[p.key]){const b=el('button','','Install');b.onclick=()=>install(p,false);row.appendChild(b)}
-  else if(r){const b=el('button','','Install anyway');b.onclick=()=>{if(confirm('Install '+p.name+' '+p.latest+' despite the '+r.verdict+' verdict?'))install(p,true)};row.appendChild(b)}
-  c.appendChild(row);if(r)c.appendChild(details(r));P.appendChild(c)});
- const R=$('results');R.replaceChildren();Object.entries(s.results).sort((a,b)=>b[1].scanned_at-a[1].scanned_at).slice(0,30).forEach(([k,r])=>{
-  const c=el('div','card'),row=el('div','row');row.append(el('b','',r.name),el('span','mut',r.version),el('span','grow'),badge(r.verdict),el('span','mut',new Date(r.scanned_at*1000).toLocaleString()));
-  c.append(row,details(r));R.appendChild(c)});
- const T=$('tiles');T.replaceChildren();const latest={};
- Object.values(s.results).forEach(r=>{if(!latest[r.slug]||latest[r.slug].scanned_at<r.scanned_at)latest[r.slug]=r});
- const rows=s.installed.map(a=>({a,r:latest[a.slug]}));Object.values(latest).forEach(r=>{if(!s.installed.some(a=>a.slug==r.slug))rows.push({a:{slug:r.slug,name:r.name,version:r.version},r})});
- rows.sort((x,y)=>((y.r&&y.r.score)??-1)-((x.r&&x.r.score)??-1));
- rows.forEach(({a,r})=>{const sc=r&&r.score!=null?r.score:null,col=sc==null?'#888':'hsl('+Math.round(120*(1-sc/100))+',65%,40%)';
-  const t=el('div','tile');t.style.borderLeftColor=col;const h=el('div','row');const b=el('div','sc',sc==null?'–':String(sc));b.style.background=col;
-  const nm=el('div','grow');nm.append(el('b','',(r?r.name:a.name)),document.createElement('br'),el('span','mut','v'+(r?r.version:a.version)+(r?' · '+r.verdict:' · not scanned')));
-  h.append(b,nm);t.appendChild(h);
-  if(r&&r.summary)r.summary.forEach(x=>t.appendChild(el('div','info',x)));
-  else if(r&&r.reasons.length)t.appendChild(el('div','info',r.reasons.join('; ')));
-  else if(!r){const bt=el('button','','Scan');bt.style.marginTop='6px';bt.onclick=()=>api('api/scan_installed',{slug:a.slug}).then(()=>$('msg').textContent='Scan started: '+a.name).catch(e=>$('msg').textContent=e.message);t.appendChild(bt)}
-  if(r&&s.busy.some(k=>k.startsWith(r.slug+'@')))t.appendChild(el('div','mut','scanning…'));
-  if(r)t.appendChild(details(r));T.appendChild(t)});
- const I=$('inst');if(!I.dataset.n||I.dataset.n!=String(s.installed.length)){I.replaceChildren();s.installed.forEach(a=>{const o=el('option','',a.name+' '+a.version);o.value=a.slug;I.appendChild(o)});I.dataset.n=s.installed.length}
- $('log').textContent=s.log.join('\n')}
+function rows(){const latest={};Object.values(S.results).forEach(r=>{if(!latest[r.slug]||latest[r.slug].scanned_at<r.scanned_at)latest[r.slug]=r});
+ const out=S.installed.map(a=>({slug:a.slug,name:a.name,version:a.version,r:latest[a.slug]}));
+ Object.values(latest).forEach(r=>{if(!S.installed.some(a=>a.slug==r.slug))out.push({slug:r.slug,name:r.name,version:r.version,r})});return out}
+function scanOne(x){api('api/scan_installed',{slug:x.slug}).then(()=>$('msg').textContent='Scan started: '+x.name).catch(e=>$('msg').textContent=e.message)}
+function card(x){const r=x.r,k=status(r),c=el('div','card');const h=el('div','head');
+ const ico=el('div','ico',k=='bad'?'!':k=='warn'?'!':k=='ok'?'✓':'?');ico.style.background=col(r&&r.score);
+ const t=el('div','grow');t.append(el('div','type','App'),el('div','name',x.name),el('div','mut','v'+(r?r.version:x.version)));h.append(ico,t);c.appendChild(h);
+ const b=el('div','badges');
+ const sp=el('span','pill',r&&r.score!=null?score10(r.score)+' / 10 • '+label(r):'Not scanned');sp.style.background=col(r&&r.score);b.appendChild(sp);
+ if(r&&r.exposure){const e=EXP[r.exposure];const ep=el('span','pill',e[0]);ep.style.background=e[1];b.appendChild(ep)}c.appendChild(b);
+ c.appendChild(el('div','sub',r?(r.summary&&r.summary[0]?r.summary[0]:(r.reasons[0]||'')):'This app has not been scanned yet.'));
+ if(r&&r.chips&&r.chips.length){c.appendChild(el('div','mut','Security findings'));const ch=el('div','badges');r.chips.forEach(f=>ch.appendChild(el('span','chip '+f.severity,f.text)));c.appendChild(ch)}
+ if(r&&r.summary&&r.summary.length>1)r.summary.slice(1,3).forEach(s=>c.appendChild(el('div','mut',s)));
+ const a=el('div','acts');const bt=el('button','',S.busy.some(q=>q.startsWith(x.slug+'@'))?'Scanning…':(r?'Scan again':'Scan'));bt.onclick=()=>scanOne(x);a.appendChild(bt);c.appendChild(a);
+ if(r)c.appendChild(details(r));return c}
+function table(list){const t=el('table');const hd=el('tr');['App','Version','Score','Status','Exposure','Top finding'].forEach(h=>hd.appendChild(el('th','',h)));t.appendChild(hd);
+ list.forEach(x=>{const r=x.r,tr=el('tr');const sc=el('td','',r&&r.score!=null?score10(r.score)+' / 10':'–');sc.style.color=col(r&&r.score);sc.style.fontWeight='700';
+  tr.append(el('td','',x.name),el('td','',(r?r.version:x.version)),sc,el('td','',label(r)),el('td','',r&&r.exposure?EXP[r.exposure][0]:'–'),el('td','',r&&r.chips&&r.chips[0]?r.chips[0].text:''));
+  tr.style.cursor='pointer';tr.onclick=()=>scanOne(x);t.appendChild(tr)});return t}
+function render(){
+ const all=rows(),sc=all.filter(x=>x.r&&x.r.score!=null),n=k=>sc.filter(x=>status(x.r)==k).length;
+ const K=$('kpis');K.replaceChildren();
+ [['Total inspected',sc.length+' / '+all.length+' apps',''],['Critical threats',n('bad'),'#c62828'],['Potential risks',n('warn'),'#ed8f00'],['Verified secure',n('ok'),'#2e7d32']].forEach(([l,v,c])=>{const d=el('div','kpi');d.append(el('div','l',l),el('div','v',String(v)));if(c)d.lastChild.style.color=c;K.appendChild(d)});
+ const last=Math.max(0,...sc.map(x=>x.r.scanned_at));$('sub').textContent='App security audit · '+all.length+' apps'+(last?' · last scan '+new Date(last*1000).toLocaleString():'')+' · scanner '+S.options.scanner+' · '+(S.backends.grype?'grype ok':'grype missing')+(S.backends.trivy?', trivy ok':'')+' · integrations and dashboard cards: later';
+ const filters={all:['All apps',()=>true],threat:['Threats found',x=>status(x.r)=='bad'],exp:['Exposure warning',x=>x.r&&x.r.exposure=='high'],ok:['Passed',x=>status(x.r)=='ok'],none:['Not scanned',x=>status(x.r)=='none']};
+ const T=$('tabs');T.replaceChildren();Object.entries(filters).forEach(([k,[l,f]])=>{const b=el('button',k==tab?'on':'',l+' ('+all.filter(f).length+')');b.onclick=()=>{tab=k;render()};T.appendChild(b)});
+ let list=all.filter(filters[tab][1]);const so=$('sort').value;
+ list.sort((a,b)=>so=='name'?a.name.localeCompare(b.name):so=='exp'?(expRank[a.r&&a.r.exposure]??3)-(expRank[b.r&&b.r.exposure]??3):((b.r&&b.r.score)??-1)-((a.r&&a.r.score)??-1));
+ const L=$('list');L.replaceChildren();
+ if(view=='table')L.appendChild(table(list));else{const g=el('div','grid');list.forEach(x=>g.appendChild(card(x)));L.appendChild(g)}
+ const P=$('pending');P.replaceChildren();if(!S.pending.length)P.appendChild(el('div','mut','No pending app updates.'));
+ S.pending.forEach(p=>{const r=S.results[p.key],row=el('div','bar');row.append(el('b','',p.name),el('span','mut',p.installed+' → '+p.latest),el('span','grow'),el('span','mut',r?label(r)+(r.score!=null?' ('+score10(r.score)+'/10)':''):(S.busy.includes(p.key)?'scanning…':'not scanned')));
+  const sc=el('button','','Scan again');sc.onclick=()=>api('api/rescan',{slug:p.slug}).catch(e=>$('msg').textContent=e.message);row.appendChild(sc);
+  if((r&&r.verdict=='approved')||S.overrides[p.key]){const b=el('button','','Install');b.onclick=()=>inst(p,false);row.appendChild(b)}
+  else if(r){const b=el('button','','Install anyway');b.onclick=()=>{if(confirm('Install '+p.name+' '+p.latest+' despite the '+r.verdict+' verdict?'))inst(p,true)};row.appendChild(b)}
+  P.appendChild(row)});
+ $('log').textContent=S.log.join('\n')}
+async function inst(p,override){try{await api('api/install',{slug:p.slug,version:p.latest,override});$('msg').textContent='Installing '+p.name+'…'}catch(e){$('msg').textContent=e.message}}
+async function refresh(){try{S=await api('api/state');render()}catch(e){$('msg').textContent=e.message}}
+$('sort').onchange=render;
+document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#view button').forEach(x=>x.className=x==b?'on':'');render()});
+$('all').onclick=async()=>{if(!confirm('Scan every installed app, one after another? This uses CPU, memory and network on your Home Assistant host for a while.'))return;try{await api('api/scan_all_installed',{});$('msg').textContent='Scanning all installed apps, one at a time.'}catch(e){$('msg').textContent=e.message}};
 async function scanUrl(app){try{const j=await api('api/scan',{url:$('url').value,app});const C=$('choose');C.replaceChildren();
  if(j.choose){$('msg').textContent='This repository has several apps. Pick the one you want to install:';j.choose.forEach(x=>{const b=el('button','',x.name+' '+x.version);b.onclick=()=>scanUrl(x.app);C.appendChild(b)})}
  else $('msg').textContent='Scan started: '+j.started}catch(e){$('msg').textContent=e.message}}
 $('scan').onclick=()=>scanUrl();
-$('scani').onclick=async()=>{try{const j=await api('api/scan_installed',{slug:$('inst').value});$('msg').textContent='Scan started: '+j.started}catch(e){$('msg').textContent=e.message}};
 refresh();setInterval(refresh,5000);
 </script></body></html>
