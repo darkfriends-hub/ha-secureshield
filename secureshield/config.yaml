@@ -1,5 +1,5 @@
 name: SecureShield
-version: "0.1.6"
+version: "0.1.7"
 slug: secureshield
 description: Scans Home Assistant apps with Grype and/or Trivy before installation and gates updates
 url: https://github.com/darkfriends-hub/ha-secureshield

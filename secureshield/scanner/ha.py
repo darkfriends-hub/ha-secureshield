@@ -32,6 +32,29 @@ class HA:
                         "latest": info.get("version_latest") or a.get("version_latest"), "info": info})
         return out
 
+    def definition(self, p):
+        """App definition for the scanner. The Supervisor info has no image name, so read the app's own
+        config from the repository it came from (a single app, not the whole repository)."""
+        d = self.app_definition(p)
+        if d["config"].get("image") or d["config"].get("build_from"):
+            return d
+        try:
+            from . import source
+            repo = self._call("GET", "/store/addons/%s" % p["slug"]).get("repository")
+            url = self._call("GET", "/store/repositories/%s" % repo).get("source")
+            hit = [a for a in source.load(url, os.environ.get("GITHUB_TOKEN") or None)
+                   if a["slug"] == p["slug"].split("_", 1)[-1]]
+        except Exception as e:
+            print("[ha] could not read app config from its repository: %s" % e, flush=True)
+            return d
+        if hit:
+            cfg = dict(d["config"])
+            cfg["image"] = hit[0]["config"].get("image") or ""
+            cfg["arch"] = hit[0]["config"].get("arch") or cfg["arch"]
+            d["config"] = cfg
+            d["build"] = hit[0]["build"]
+        return d
+
     def installed_apps(self):
         return [{"slug": a["slug"], "name": a.get("name", a["slug"]), "version": a.get("version")}
                 for a in self._call("GET", "/addons").get("addons", []) if a.get("installed", True)]
@@ -39,8 +62,8 @@ class HA:
     def installed_definition(self, slug):
         """Definition of one installed app at its current version."""
         info = self._call("GET", "/addons/%s/info" % slug)
-        return self.app_definition({"slug": slug, "name": info.get("name", slug), "latest": info.get("version"),
-                                    "info": info})
+        return self.definition({"slug": slug, "name": info.get("name", slug), "latest": info.get("version"),
+                                "info": info})
 
     @staticmethod
     def app_definition(p):

@@ -59,7 +59,7 @@ class Gate:
         for p in self.ha.pending_apps():
             k = key(p["slug"], p["latest"])
             if not self.store.result(k):
-                self.scan_definition(HA.app_definition(p), k)
+                self.scan_definition(self.ha.definition(p) if hasattr(self.ha, "definition") else HA.app_definition(p), k)
             r = self.store.result(k)
             if r and self.opts.get("notify", True) and r["verdict"] in ("warn", "blocked") \
                     and self.store.mark_notified(k):

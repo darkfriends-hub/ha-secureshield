@@ -94,7 +94,7 @@ def route(gate, path, body):
     if path == "/api/rescan":
         for p in gate.ha.pending_apps():
             if p["slug"] == body["slug"]:
-                threading.Thread(target=gate.scan_definition, args=(HA.app_definition(p), key(p["slug"], p["latest"])),
+                threading.Thread(target=gate.scan_definition, args=(gate.ha.definition(p), key(p["slug"], p["latest"])),
                                  daemon=True).start()
                 return {"started": key(p["slug"], p["latest"])}
         raise ValueError("No pending update for that app")
