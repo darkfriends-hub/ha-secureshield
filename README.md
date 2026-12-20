@@ -26,7 +26,7 @@ then install **SecureShield** and open it from the sidebar.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `scanner` | `both` | `grype`, `trivy` or `both` |
+| `scanner` | `grype` | `grype`, `trivy` or `both` |
 | `arch` | `auto` | architecture to scan: host, `amd64`, `aarch64` or `all` |
 | `fixable_only` | `true` | only vulnerabilities with an available fix count towards the verdict |
 | `block_severity` | `critical` | CVE severity that blocks a version (`none` disables) |

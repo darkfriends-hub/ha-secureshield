@@ -25,7 +25,7 @@ def main(argv=None):
     sc = sub.add_parser("scan", help="scan one app of a GitHub repository URL or a local directory")
     sc.add_argument("source")
     sc.add_argument("--app", help="folder or slug of the one app to scan (required for repositories with several apps)")
-    sc.add_argument("--scanner", choices=["grype", "trivy", "both"], default="both")
+    sc.add_argument("--scanner", choices=["grype", "trivy", "both"], default="grype")
     sc.add_argument("--arch", choices=["auto", "amd64", "aarch64", "all"], default="auto")
     sc.add_argument("--block", choices=SEV, default="critical", help="exit code 2 at this CVE severity or above")
     sc.add_argument("--warn", choices=SEV, default="high")

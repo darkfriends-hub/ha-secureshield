@@ -4,7 +4,7 @@ import time
 from . import backends, images, risk
 from .models import at_least, rank
 
-DEFAULTS = {"scanner": "both", "arch": "auto", "fixable_only": True, "warn_severity": "high",
+DEFAULTS = {"scanner": "grype", "arch": "auto", "fixable_only": True, "warn_severity": "high",
             "block_severity": "critical", "blocked_permissions": []}
 TOP_N = 200
 
