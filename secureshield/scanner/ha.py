@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 
 BASE = os.environ.get("SUPERVISOR_URL", "http://supervisor")
@@ -108,6 +109,26 @@ class HA:
 
     def update_app(self, slug):
         return self._call("POST", "/addons/%s/update" % slug, {"backup": True}, timeout=1800)
+
+    def save_options(self, changes):
+        """Merge changes into this app's stored options. Returns the stored result, or None if only reading it back failed.
+
+        The Supervisor replaces all options at once, so the current ones are read first. They are read unrendered:
+        "!secret name" stays a reference and is not written back as the secret itself."""
+        current = self._call("GET", "/addons/self/info").get("options") or {}
+        try:
+            self._call("POST", "/addons/self/options", {"options": dict(current, **changes)})
+        except urllib.error.HTTPError as e:
+            try:
+                reason = json.loads(e.read().decode()).get("message")
+            except (ValueError, AttributeError):
+                reason = None
+            raise RuntimeError("Home Assistant did not accept the settings: %s" % (reason or e))
+        try:
+            return self._call("GET", "/addons/self/options/config")
+        except Exception as e:
+            print("[ha] settings saved, but could not read them back: %s" % e, flush=True)
+            return None
 
     def notify(self, title, message, nid):
         self._call("POST", "/core/api/services/persistent_notification/create",

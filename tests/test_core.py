@@ -1,16 +1,21 @@
+import io
+import json
 import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from unittest import mock
 
+import yaml
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "secureshield"))
 
-from scanner import backends, engine, ha, images, risk, score, source, web  # noqa: E402
+from scanner import backends, engine, ha, images, options, risk, score, source, web  # noqa: E402
 from scanner.gate import Gate  # noqa: E402
 from scanner.store import Store  # noqa: E402
 
@@ -249,6 +254,145 @@ class Icons(unittest.TestCase):
             opener.open(url + "other")
         self.assertEqual(c.exception.code, 404)
         c.exception.close()
+
+
+APP_DIR = os.path.join(os.path.dirname(__file__), "..", "secureshield")
+
+
+def read(*path):
+    with open(os.path.join(APP_DIR, *path), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class Options(unittest.TestCase):
+    def test_matches_config_translations_and_page(self):
+        cfg = yaml.safe_load(read("config.yaml"))
+        self.assertEqual(options.DEFAULTS, cfg["options"])
+        self.assertEqual(set(options.DEFAULTS), set(cfg["schema"]))
+        for k, values in options.CHOICES.items():
+            self.assertEqual(cfg["schema"][k], "list(%s)" % "|".join(values))
+        self.assertEqual(cfg["schema"]["scan_interval_minutes"], "int(%d,%d)" % options.INTERVAL)
+        for lang in ("en", "de"):
+            self.assertEqual(set(yaml.safe_load(read("translations", lang + ".yaml"))["configuration"]), set(cfg["schema"]))
+        page = read("scanner", "ui.html")
+        for k in cfg["schema"]:
+            self.assertIn(k, page)
+
+    def test_every_reported_permission_can_be_selected(self):
+        cfg = dict.fromkeys(risk.PERMISSIONS, True)
+        cfg.update(hassio_role="admin", apparmor=False, devices=["/dev/x"], stage="experimental")
+        self.assertEqual({p["key"]: p["severity"] for p in risk.assess(cfg)},
+                         {k: s for k, (s, _) in risk.PERMISSIONS.items()})
+
+    def test_bad_values_are_refused(self):
+        for bad in ({}, [], {"nope": 1}, {"scanner": "x"}, {"scanner": ["grype"]}, {"auto_scan": 1}, {"auto_scan": "true"},
+                    {"scan_interval_minutes": 14}, {"scan_interval_minutes": True}, {"scan_interval_minutes": 60.0},
+                    {"blocked_permissions": ["nope"]}, {"blocked_permissions": [["usb"]]}, {"github_token": "a\nb"}, {"github_token": None}):
+            with self.assertRaises(ValueError, msg=bad):
+                options.validate(bad, {})
+
+    def test_hand_written_permission_is_kept(self):
+        got = options.validate({"blocked_permissions": ["usb", "custom", "usb"]}, {"blocked_permissions": ["custom"]})
+        self.assertEqual(got, {"blocked_permissions": ["custom", "usb"]})
+
+    def test_token_is_never_shown(self):
+        pub = options.public({"github_token": "ghp_x"})
+        self.assertNotIn("ghp_x", json.dumps(pub))
+        self.assertTrue(pub["github_token_set"])
+
+
+class SaveOptions(unittest.TestCase):
+    def make(self, stored=None, **opts):
+        gate = Gate(Store(os.path.join(tempfile.mkdtemp(), "s.json")), opts, FakeHA(), lambda a, o: None)
+        gate.ha.save_options = mock.Mock(return_value=stored)
+        env = mock.patch.dict(os.environ)
+        env.start()
+        self.addCleanup(env.stop)
+        return gate
+
+    def test_applies_live_and_keeps_the_rest(self):
+        gate = self.make(scanner="grype", notify=False)
+        gate.save_options({"low_resource": False, "scanner": "both"})
+        self.assertEqual((gate.opts["scanner"], gate.opts["notify"]), ("both", False))
+        self.assertEqual(os.environ["SCANNER_LOW_RESOURCE"], "0")
+
+    def test_refused_by_home_assistant_changes_nothing(self):
+        gate = self.make(scanner="grype")
+        gate.ha.save_options.side_effect = RuntimeError("no")
+        with self.assertRaises(RuntimeError):
+            gate.save_options({"scanner": "both"})
+        self.assertEqual(gate.opts["scanner"], "grype")
+
+    def test_turning_checks_on_waits_a_full_interval(self):
+        gate = self.make(auto_scan=False)
+        gate.save_options({"auto_scan": True, "scan_interval_minutes": 120})
+        self.assertGreater(gate.next_check, time.time() + 7100)
+
+    def test_other_changes_keep_the_next_check(self):
+        gate = self.make(auto_scan=True)
+        gate.next_check = 5
+        gate.save_options({"notify": False})
+        self.assertEqual(gate.next_check, 5)
+
+    def test_loop_does_not_scan_after_turning_checks_on(self):
+        gate = self.make(auto_scan=False)
+        gate.cycle = mock.Mock()
+        threading.Thread(target=gate.loop, daemon=True).start()
+        gate.save_options({"auto_scan": True})
+        time.sleep(0.2)
+        gate.cycle.assert_not_called()
+
+    def test_catalog_can_be_switched_while_running(self):
+        gate = self.make()
+        gate.open_catalog = lambda: "catalog"
+        gate.save_options({"catalog": False})
+        self.assertIsNone(gate.catalog)
+        gate.store.put_result("a@1", {"source": "catalog"})
+        gate.sync_catalog()
+        self.assertEqual(gate.store.data["results"], {})
+        gate.save_options({"catalog": True})
+        self.assertEqual((gate.catalog, gate.next_sync), ("catalog", 0))
+
+    def test_loop_applies_the_catalog_with_checks_off(self):
+        gate = self.make(auto_scan=False)
+        gate.cycle, gate.sync_catalog = mock.Mock(), mock.Mock()
+        threading.Thread(target=gate.loop, daemon=True).start()
+        time.sleep(0.1)
+        self.assertEqual(gate.sync_catalog.call_count, 1)
+        gate.save_options({"block_severity": "high"})
+        time.sleep(0.1)
+        self.assertEqual(gate.sync_catalog.call_count, 2)
+        gate.cycle.assert_not_called()
+
+    def test_token_is_not_logged(self):
+        gate = self.make()
+        gate.save_options({"github_token": "ghp_x"})
+        self.assertNotIn("ghp_x", "".join(gate.log))
+
+    def test_supervisor_merge_keeps_secret_reference(self):
+        h = ha.HA("t")
+        h._call = mock.Mock(side_effect=[{"options": {"github_token": "!secret gh", "notify": True}}, {}, {"notify": False}])
+        self.assertEqual(h.save_options({"notify": False}), {"notify": False})
+        self.assertEqual(h._call.call_args_list[1][0],
+                         ("POST", "/addons/self/options", {"options": {"github_token": "!secret gh", "notify": False}}))
+
+    def test_supervisor_reason_is_passed_on(self):
+        h = ha.HA("t")
+        err = urllib.error.HTTPError("u", 400, "Bad Request", {}, io.BytesIO(b'{"result":"error","message":"bad option"}'))
+        h._call = mock.Mock(side_effect=[{"options": {}}, err])
+        with self.assertRaisesRegex(RuntimeError, "bad option"):
+            h.save_options({"notify": False})
+
+    def test_auto_install_waits_when_rules_changed(self):
+        scan = lambda a, o: engine.scan_app(a, dict(o, scanner="grype"), fake_runners({"matches": []}))
+        gate = Gate(Store(os.path.join(tempfile.mkdtemp(), "s.json")), {"local_scan": True}, FakeHA(), scan)
+        gate.cycle()
+        gate.opts = {"auto_install": True, "block_severity": "high"}
+        gate.cycle()
+        self.assertEqual(gate.ha.updated, [])
+        gate.opts = {"auto_install": True}
+        gate.cycle()
+        self.assertEqual(gate.ha.updated, ["demo"])
 
 
 if __name__ == "__main__":

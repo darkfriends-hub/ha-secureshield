@@ -1,8 +1,9 @@
 # SecureShield: status and next steps
 
-Status: 0.2.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
+Status: 0.3.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
 Design target for the panel: `docs/design-mockup.png`. Done: summary numbers, filter tabs, sorting, cards and table,
-score, exposure badge, finding chips, app icons, scan and details. Not done: integrations and dashboard cards (needs code
+score, exposure badge, finding chips, app icons, scan and details,
+settings page (`scanner/options.py`; a new option needs an entry there, in `config.yaml`, in `translations/` and in `ui.html`). Not done: integrations and dashboard cards (needs code
 analysis), disable/deactivate actions, a type filter.
 
 ## Findings

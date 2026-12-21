@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- New settings page in the panel ("Scan settings"): all options with plain explanations, the effect of the warn and block levels at a glance, and a list of permissions to block. Changes apply right away, without restarting the app.
+- Saving never starts a scan. When you turn background checks on, the first one runs after one full interval. Turning them off also stops a running check before its next app.
+- Automatic installation skips an update that was approved with other rules than the current ones, until it is judged again. Catalog results are judged again right after saving, without a scan.
+- The Configuration tab in Home Assistant shows readable names and descriptions, in English and German.
+
 ## 0.2.0
 - New: scan results now come from a central, signed catalog. GitHub Actions scans the official Home Assistant apps daily; SecureShield downloads the whole catalog, checks its signature and compares it locally with your apps. Your app list is not sent anywhere, and your system does no scanning.
 - Changed: scanning on this device is off by default, because it can overload systems with little memory. Turn it on with the new option `local_scan`. Apps that are not in the catalog are shown as "Not checked".

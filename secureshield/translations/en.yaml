@@ -1,0 +1,43 @@
+configuration:
+  catalog:
+    name: "Use the central catalog"
+    description: "Downloads signed scan results for the official Home Assistant apps. Your app list never leaves this device."
+  local_scan:
+    name: "Scan on this device"
+    description: "Needs several GB of free memory. On a small host a scan can make the whole system hang."
+  scanner:
+    name: "Scanner"
+    description: "Grype is the default. Both finds more but takes about twice the work."
+  arch:
+    name: "Architecture"
+    description: "Which version of an app image to scan. Auto uses the architecture of this host."
+  fixable_only:
+    name: "Ignore vulnerabilities without a fix"
+    description: "Only counts vulnerabilities that an update could solve."
+  warn_severity:
+    name: "Warn from"
+    description: "Severity from which a vulnerability or permission causes a warning. None turns warnings off."
+  block_severity:
+    name: "Block from"
+    description: "Severity from which a vulnerability blocks an app. None never blocks."
+  blocked_permissions:
+    name: "Permissions you never accept"
+    description: "An app that asks for one of these is blocked. The SecureShield panel lists them with explanations under Scan settings."
+  auto_scan:
+    name: "Check updates in the background"
+    description: "Checks pending app updates, so you know the result before you install them."
+  scan_interval_minutes:
+    name: "Check interval in minutes"
+    description: "15 to 1440. How often to look for new updates."
+  auto_install:
+    name: "Install passed updates by itself"
+    description: "Makes a backup and installs an update as soon as it passes."
+  notify:
+    name: "Notify me about risky updates"
+    description: "Sends a notification when an update gets a warning or is blocked."
+  github_token:
+    name: "GitHub token"
+    description: "Optional. Allows more requests when looking up app repositories on GitHub."
+  low_resource:
+    name: "Go easy on this host"
+    description: "Runs scans on one core with low priority and limited memory."

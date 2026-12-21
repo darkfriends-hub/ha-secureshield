@@ -2,6 +2,29 @@
 
 DANGEROUS_CAPS = {"SYS_ADMIN", "SYS_MODULE", "SYS_RAWIO", "SYS_PTRACE", "NET_ADMIN", "DAC_READ_SEARCH", "BPF", "PERFMON"}
 
+# every key assess() can report: {key: (highest severity, what it means)}
+PERMISSIONS = {
+    "full_access": ("critical", "Full hardware access"),
+    "docker_api": ("critical", "Docker API, effectively root on the host"),
+    "privileged": ("high", "Extra or privileged system capabilities"),
+    "hassio_role": ("high", "Supervisor role manager or admin"),
+    "apparmor": ("high", "AppArmor protection turned off"),
+    "host_pid": ("high", "Sees all processes on the host"),
+    "kernel_modules": ("high", "Can load kernel modules"),
+    "host_network": ("medium", "Uses the host network"),
+    "host_ipc": ("medium", "Shares memory with host processes"),
+    "host_dbus": ("medium", "Talks to host services over D-Bus"),
+    "devices": ("medium", "Access to host devices"),
+    "homeassistant_api": ("low", "Home Assistant API"),
+    "auth_api": ("low", "Can check Home Assistant logins"),
+    "uart": ("low", "Serial ports"),
+    "usb": ("low", "USB"),
+    "gpio": ("low", "GPIO pins"),
+    "audio": ("low", "Audio"),
+    "video": ("low", "Video"),
+    "stage": ("low", "Marked experimental or deprecated"),
+}
+
 
 def _f(key, severity, title):
     return {"key": key, "severity": severity, "title": title}

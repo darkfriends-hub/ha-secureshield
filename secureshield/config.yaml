@@ -1,5 +1,5 @@
 name: SecureShield
-version: "0.2.0"
+version: "0.3.0"
 slug: secureshield
 description: Shows known vulnerabilities of Home Assistant apps from a signed central catalog and gates updates
 url: https://github.com/darkfriends-hub/ha-secureshield
