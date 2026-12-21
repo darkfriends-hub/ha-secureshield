@@ -1,6 +1,6 @@
 # SecureShield: status and next steps
 
-Status: 0.7.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
+Status: early, latest release see `version` in `secureshield/config.yaml`. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
 The panel (`scanner/ui.html`) has three views: overview, app details (`#app/<slug>@<version>`) and settings. All share one
 look: colours as tokens in `:root`, green, amber and red only for what the rules do (pass, warn, block), grey for unknown.
 It replaces the first design target, `docs/design-mockup.png`. Done: result counts that filter the list, sorting, cards
@@ -23,13 +23,21 @@ analysis), disable/deactivate actions.
   added) plus the catalog, loaded once the field gets focus. Only official apps can have a result; for others the panel
   says that nothing is known. The store does not report all permissions, so those are read from the app's config on GitHub.
 
-## App image
-- `.github/workflows/image.yml` builds amd64 and arm64 and publishes `ghcr.io/darkfriends-hub/ha-secureshield:<version>`
-  after a push to `main`. Pull requests only build and test it. A version is published once and never replaced, so every
-  change under `secureshield/` needs a new `version` in `config.yaml`.
+## App image and releases
+- Rule: changes collect on `main`, a new version only comes with a release that Michael has approved. New features raise
+  the middle number, fixes the last one. 1.0.0 waits until SecureShield runs stable on his Home Assistant and the rating
+  has proven itself.
+- A pull request never changes `version` in `config.yaml`. It describes what users will notice at the top of
+  `CHANGELOG.md` under `## Unreleased` (add the heading if it is missing).
+- Release: start the workflow `.github/workflows/image.yml` on `main` with the new version ("Run workflow"). It builds and
+  tries amd64 and arm64, publishes `ghcr.io/darkfriends-hub/ha-secureshield:<version>`, checks that it can be downloaded
+  without signing in, and only then commits version and changelog to `main` and sets the tag `v<version>`. So Home
+  Assistant never offers a version without an image. A published version is never replaced.
+- Do not merge while a release runs. If `main` moves, the release stops before the version is offered and the number is used up.
+- A new installation combines `config.yaml` from `main` with the image of the last release. Until the next release, changes
+  there (options, permissions) must also work with that older image.
 - Because `config.yaml` has `image`, the Supervisor downloads that tag, also for a local app in `/addons`. For a build on a
   development machine, remove the `image` line.
-- GitHub creates the package as private. It has to be made public once by hand; the workflow fails until then.
 
 ## Scan catalog
 - `.github/workflows/catalog.yml` runs daily: `tools/build_catalog.py` makes one Syft SBOM per image digest (cached) and

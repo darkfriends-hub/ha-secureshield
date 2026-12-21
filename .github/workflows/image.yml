@@ -1,14 +1,19 @@
 name: image
-# Builds the app image for amd64 and aarch64 and publishes it as ghcr.io/darkfriends-hub/ha-secureshield:<version>.
-# Home Assistant downloads the tag that matches `version` in config.yaml, so every change needs a new version there.
-# A published version is never replaced.
+# Builds and tries the app image for amd64 and aarch64. Changes collect on main without a new version.
+# A release is started by hand ("Run workflow" with the new version) and only when Michael has approved it. It publishes
+# ghcr.io/darkfriends-hub/ha-secureshield:<version> first and only then puts that version into config.yaml on main,
+# because Home Assistant offers the version it finds there and downloads the image with the same tag.
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/image.yml", "secureshield/**"]
+    paths: [".github/workflows/image.yml", "secureshield/**", "tools/release.py"]
   pull_request:
-    paths: [".github/workflows/image.yml", "secureshield/**"]
+    paths: [".github/workflows/image.yml", "secureshield/**", "tools/release.py"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "New version, e.g. 0.8.0"
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -27,6 +32,13 @@ jobs:
           persist-credentials: false
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: The version in config.yaml has a public image
+        run: |
+          version=$(sed -n 's/^version: "\(.*\)"$/\1/p' secureshield/config.yaml)
+          docker buildx imagetools inspect "$IMAGE:$version" || {
+            echo "::error::There is no public image for version $version. Do not change the version by hand, start a release instead."
+            exit 1
+          }
       - name: Build and try both architectures
         run: |
           for arch in amd64 arm64; do
@@ -40,18 +52,24 @@ jobs:
             docker image inspect --format "$arch: {{.Size}} bytes" "secureshield:$arch"
           done
 
-  publish:
+  release:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: read
+      contents: write
       packages: write
+    env:
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Set version and changelog
+        run: |
+          python3 tools/release.py "$VERSION"
+          git diff
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -59,27 +77,36 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: Publish this version unless it exists
+      - name: Publish the image, never replacing a published one
         run: |
-          version=$(sed -n 's/^version: "\(.*\)"$/\1/p' secureshield/config.yaml)
-          test -n "$version"
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          if docker buildx imagetools inspect "$IMAGE:$version" > /dev/null 2> err.txt; then
-            echo "::notice::$IMAGE:$version is already published and stays as it is. Raise the version in config.yaml to publish changes."
-            exit 0
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Image}}' > image.json 2> err.txt; then
+            built=$(jq -r '.["linux/amd64"].config.Labels["org.opencontainers.image.revision"]' image.json)
+            [ "$built" = "$GITHUB_SHA" ] && exit 0  # an earlier attempt of this release got this far
+            echo "::error::$VERSION was already published from commit $built. Release the next version instead."
+            exit 1
           fi
           grep -qi "not found" err.txt || { cat err.txt; exit 1; }
-          docker buildx build --platform linux/amd64,linux/arm64 --push --tag "$IMAGE:$version" \
+          docker buildx build --platform linux/amd64,linux/arm64 --push --tag "$IMAGE:$VERSION" \
             --label "io.hass.type=app" \
-            --label "io.hass.version=$version" \
-            --label "org.opencontainers.image.version=$version" \
+            --label "io.hass.version=$VERSION" \
+            --label "org.opencontainers.image.version=$VERSION" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             secureshield
       - name: Home Assistant can download it without signing in
         run: |
           docker logout ghcr.io
-          docker buildx imagetools inspect "$IMAGE:$VERSION" || {
-            echo "::error::The package is not public yet. Open its settings on GitHub, choose Change visibility > Public, then run this job again."
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+      - name: Offer the version to Home Assistant
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Release $VERSION" secureshield/config.yaml secureshield/CHANGELOG.md
+          git tag "v$VERSION"
+          gh auth setup-git
+          git push --atomic origin HEAD:refs/heads/main "v$VERSION" || {
+            echo "::error::main changed during the release, so $VERSION is not offered. Release the next version instead."
             exit 1
           }
