@@ -1,4 +1,10 @@
 configuration:
+  catalog:
+    name: "Zentralen Katalog verwenden"
+    description: "Lädt signierte Scan-Ergebnisse für die offiziellen Home-Assistant-Apps. Deine App-Liste verlässt dieses Gerät nicht."
+  local_scan:
+    name: "Auf diesem Gerät scannen"
+    description: "Braucht mehrere GB freien Speicher. Auf einem kleinen System kann ein Scan alles zum Hängen bringen."
   scanner:
     name: "Scanner"
     description: "Grype ist der Standard. Beide zusammen finden mehr, brauchen aber etwa doppelt so viel Rechenarbeit."
@@ -19,7 +25,7 @@ configuration:
     description: "Eine App, die eine davon verlangt, wird blockiert. Im SecureShield-Panel stehen sie mit Erklärung unter Scan settings."
   auto_scan:
     name: "Updates im Hintergrund prüfen"
-    description: "Scannt anstehende App-Updates. Braucht viel Speicher und CPU und kann ein kleines System zum Hängen bringen."
+    description: "Prüft anstehende App-Updates, damit das Ergebnis vor der Installation feststeht."
   scan_interval_minutes:
     name: "Prüfintervall in Minuten"
     description: "15 bis 1440. Wie oft nach neuen Updates gesucht wird."

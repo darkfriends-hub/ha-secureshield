@@ -4,8 +4,12 @@ import threading
 import time
 import traceback
 
-from . import engine, options as settings
+from . import engine, images, options as settings, registry
 from .ha import HA
+
+OFFICIAL = "home-assistant/addons"  # its apps carry the Supervisor slug prefix "core"
+LOCAL_OFF = ("Not in the catalog. Scanning on this device is switched off (option local_scan), "
+             "because it can overload systems with little memory.")
 
 
 def key(slug, version):
@@ -13,8 +17,11 @@ def key(slug, version):
 
 
 class Gate:
-    def __init__(self, store, options, ha=None, scan=engine.scan_app):
+    def __init__(self, store, options, ha=None, scan=engine.scan_app, catalog=None, digest=registry.digest,
+                 open_catalog=None):
         self.store, self.opts, self.ha, self.scan = store, options, ha or HA(), scan
+        self.catalog, self.digest, self.open_catalog = catalog, digest, open_catalog
+        self.arch = images.host_arch()
         self.log = []
         self.busy = set()
         self.lock = threading.Lock()
@@ -22,6 +29,7 @@ class Gate:
         self.slots = threading.Semaphore(int(options.get("max_parallel_scans", 1)))
         self.saving = threading.Lock()
         self.wake = threading.Event()
+        self.next_sync = 0  # when the catalog is applied again, no scan involved
         self.next_check = time.time()  # the first check runs right after the start
 
     def _say(self, msg):
@@ -46,7 +54,55 @@ class Gate:
         # turning checks on waits one full interval, so saving never starts a scan
         if new.get("auto_scan", True) and (not was or self._interval() != before):
             self.next_check = time.time() + self._interval()
+        if not new.get("catalog", True):
+            self.catalog = None
+        elif not self.catalog and self.open_catalog:
+            self.catalog = self.open_catalog()
+        self.next_sync = 0  # judge catalog results by the new rules
         self.wake.set()
+
+    @property
+    def local_scan(self):
+        return bool(self.opts.get("local_scan", False))
+
+    def from_catalog(self, app):
+        """Result for an app definition from the catalog, or None if exactly this version is not in it."""
+        record = self.catalog and self.catalog.lookup(app["slug"], app["version"], self.arch)
+        if not record:
+            return None
+        stale = int(self.catalog.age() // 86400) if self.catalog.status()["stale"] else 0
+        return engine.from_catalog(app, self.opts, record, self.arch, stale)
+
+    def sync_catalog(self, force=False):
+        """Refresh the catalog and apply it to installed apps and pending updates. No image is touched."""
+        if not self.catalog:
+            return self.store.replace_catalog_results({})
+        self.catalog.refresh(force)
+        if not self.catalog.data:
+            return
+        fresh = {}
+        for a in self.ha.installed_apps():
+            if self.catalog.lookup(a["slug"], a["version"], self.arch):
+                fresh[key(a["slug"], a["version"])] = self.from_catalog(self.ha.installed_info(a["slug"]))
+        for p in self.ha.pending_apps():
+            if self.catalog.lookup(p["slug"], p["latest"], self.arch):
+                fresh[key(p["slug"], p["latest"])] = self.from_catalog(HA.app_definition(p))
+        self.store.replace_catalog_results({k: r for k, r in fresh.items() if r})
+
+    def check_definition(self, app, repo=None):
+        """Check one app before it is installed: catalog first, local scan only if switched on."""
+        if repo and repo.lower() == OFFICIAL:
+            hit = self.from_catalog(dict(app, slug="core_" + app["slug"]))
+            if hit:
+                self.store.put_result(key(hit["slug"], hit["version"]), hit)
+                return key(hit["slug"], hit["version"])
+        self.start_scan(app)
+        return key(app["slug"], app["version"])
+
+    def start_scan(self, app, k=None):
+        if not self.local_scan:
+            raise PermissionError(LOCAL_OFF)
+        threading.Thread(target=self.scan_definition, args=(app, k), daemon=True).start()
 
     def scan_definition(self, app, k=None):
         k = k or key(app["slug"], app["version"])
@@ -76,15 +132,30 @@ class Gate:
         latest = {p["slug"]: p["latest"] for p in self.ha.pending_apps()}.get(slug)
         if latest != version:
             raise PermissionError("Latest version is %s, but %s was scanned. Rescan first." % (latest, version))
+        if not self.store.overridden(k):
+            self.check_digest(k)
         self._say("Installing %s" % k)
         self.ha.update_app(slug)
+
+    def check_digest(self, k):
+        """The Supervisor pulls by tag, so make sure the tag still points to the image the catalog approved."""
+        r = self.store.result(k)
+        if r.get("source") != "catalog":
+            return
+        img = r["images"][0]
+        try:
+            now = self.digest(img["image"])
+        except Exception as e:
+            raise PermissionError("Could not confirm the image of %s with its registry: %s" % (k, e))
+        if now != img["digest"]:
+            raise PermissionError("The image of %s changed after it was scanned. Wait for the next catalog." % k)
 
     def cycle(self):
         for p in self.ha.pending_apps():
             if not self.opts.get("auto_scan", True):  # turned off while this check was running
                 return
             k = key(p["slug"], p["latest"])
-            if not self.store.result(k):
+            if not self.store.result(k) and self.local_scan:
                 self.scan_definition(self.ha.definition(p) if hasattr(self.ha, "definition") else HA.app_definition(p), k)
             r = self.store.result(k)
             if r and self.opts.get("notify", True) and r["verdict"] in ("warn", "blocked") \
@@ -93,7 +164,7 @@ class Gate:
                                "Update %s: %s" % (r["verdict"], "; ".join(r["reasons"])), "secureshield_" + k)
             if r and r["verdict"] == "approved" and self.opts.get("auto_install"):
                 if not settings.same_rules(r, self.opts):
-                    self._say("%s was approved with other rules. Scan it again before it installs." % k)
+                    self._say("%s was approved with other rules. It has to be checked again before it installs." % k)
                     continue
                 try:
                     self.install(p["slug"], p["latest"])
@@ -103,13 +174,21 @@ class Gate:
     def loop(self):
         print("[gate] background loop started", flush=True)
         while True:
-            on = self.opts.get("auto_scan", True)
-            if not on or self.next_check > time.time():
-                self.wake.wait(max(0, self.next_check - time.time()) if on else None)
+            now = time.time()
+            check = self.opts.get("auto_scan", True) and self.next_check <= now
+            if not check and self.next_sync > now:
+                due = min(self.next_sync, self.next_check) if self.opts.get("auto_scan", True) else self.next_sync
+                self.wake.wait(max(0, due - now))
                 self.wake.clear()
                 continue
+            self.next_sync = now + self._interval()  # set first: saved options may ask for another sync meanwhile
             try:
-                self.cycle()
+                self.sync_catalog()
             except Exception as e:
-                self._say("Cycle failed: %s" % e)
-            self.next_check = time.time() + self._interval()
+                self._say("Applying the catalog failed: %s" % e)
+            if check:
+                try:
+                    self.cycle()
+                except Exception as e:
+                    self._say("Cycle failed: %s" % e)
+                self.next_check = time.time() + self._interval()

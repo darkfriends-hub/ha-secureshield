@@ -1,0 +1,108 @@
+name: catalog
+# Scans the images of the official Home Assistant apps and publishes the signed result as a release asset.
+# The app accepts only catalogs signed by this file on the main branch (IDENTITY in scanner/catalog.py):
+# renaming or moving this file, or the default branch, makes every installed SecureShield refuse updates.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/catalog.yml", "tools/**", "secureshield/scanner/**", "secureshield/Dockerfile"]
+permissions:
+  contents: read
+concurrency:
+  group: catalog-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  SYFT_IMAGE: ghcr.io/anchore/syft:v1.58.0@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03
+  GRYPE_IMAGE: ghcr.io/anchore/grype:v0.124.0@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77
+  COSIGN_IMAGE: ghcr.io/sigstore/cosign/cosign:v3.1.7@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d
+  ASSET: secureshield-catalog.json
+
+jobs:
+  # Reads foreign images, so it gets no write access and no signing identity.
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: home-assistant/addons
+          path: official
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - name: Install pinned scanners
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          for spec in "$SYFT_IMAGE /syft" "$GRYPE_IMAGE /grype" "$COSIGN_IMAGE /ko-app/cosign"; do
+            set -- $spec
+            id=$(docker create "$1")
+            docker cp "$id:$2" "$RUNNER_TEMP/bin/"
+            docker rm "$id" > /dev/null
+          done
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: sboms
+          key: sboms-${{ github.run_id }}
+          restore-keys: sboms-
+      - name: Fetch the published catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view catalog --json assets --jq '.assets[].name' 2> err.txt | grep -qx "$ASSET"; then
+            gh release download catalog --pattern "$ASSET" --output previous.json
+          elif [ -s err.txt ] && ! grep -q "release not found" err.txt; then
+            cat err.txt; exit 1
+          else
+            echo "No catalog published yet"
+          fi
+      - name: Build
+        env:
+          ONLY: ${{ github.event_name == 'pull_request' && '--only mosquitto --only letsencrypt' || '' }}
+        run: python tools/build_catalog.py --repo core=official --previous previous.json --out catalog.json $ONLY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog
+          path: catalog.json
+          retention-days: 7
+
+  publish:
+    needs: scan
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalog
+      - name: Install pinned cosign
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          id=$(docker create "$COSIGN_IMAGE")
+          docker cp "$id:/ko-app/cosign" "$RUNNER_TEMP/bin/"
+          docker rm "$id" > /dev/null
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Sign, then verify exactly as the app does
+        run: |
+          cosign sign-blob --yes --bundle bundle.json catalog.json
+          python3 tools/envelope.py catalog.json bundle.json "$ASSET"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view catalog > /dev/null 2>&1 || gh release create catalog --latest=false \
+            --title "Scan catalog" --notes "Signed scan results for the official Home Assistant apps, updated daily. SecureShield downloads this file."
+          gh release upload catalog "$ASSET" --clobber

@@ -35,12 +35,18 @@ def main(argv=None):
     sub.add_parser("serve", help="run the web panel (HA app entrypoint)")
     a = ap.parse_args(argv)
     if a.cmd == "serve":
+        from .catalog import Catalog
         from .gate import Gate
         from .store import Store
         from .web import serve
         opts = options_from_env()
         data = os.environ.get("SCANNER_DATA", "/data")
-        serve(Gate(Store(os.path.join(data, "state.json")), opts), restrict=bool(os.environ.get("SUPERVISOR_TOKEN")))
+
+        def open_catalog():
+            return Catalog(os.path.join(data, "catalog.json"))
+        catalog = open_catalog() if opts.get("catalog", True) else None
+        serve(Gate(Store(os.path.join(data, "state.json")), opts, catalog=catalog,
+                   open_catalog=open_catalog), restrict=bool(os.environ.get("SUPERVISOR_TOKEN")))
         return 0
     opts = {"scanner": a.scanner, "arch": a.arch, "block_severity": a.block, "warn_severity": a.warn,
             "fixable_only": not a.all_vulns}

@@ -6,7 +6,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import backends, options, risk, source
-from .gate import Gate, key
+from .gate import LOCAL_OFF, Gate, key
 from .ha import HA
 
 ALLOWED_CLIENTS = {"172.30.32.2", "127.0.0.1", "::1"}
@@ -80,7 +80,8 @@ def state(gate):
     except Exception:
         installed = []
     return {"pending": pending, "installed": installed, "results": gate.store.data["results"], "overrides": gate.store.data["overrides"],
-            "busy": sorted(gate.busy), "backends": backends.available(), "log": gate.log,
+            "busy": sorted(gate.busy), "catalog": gate.catalog.status() if gate.catalog else None,
+            "backends": backends.available(), "log": gate.log,
             "options": options.public(gate.opts), "next_check": int(gate.next_check),
             "outdated": sorted(k for k, r in gate.store.data["results"].items()
                                if not options.same_rules(r, gate.opts)),
@@ -97,10 +98,16 @@ def route(gate, path, body):
             a = source.select(apps, body.get("app") or None)
         except source.ChooseApp as c:
             return {"choose": [{"app": x["origin"], "name": x["name"], "version": x["version"]} for x in c.apps]}
-        threading.Thread(target=gate.scan_definition, args=(a,), daemon=True).start()
-        return {"started": key(a["slug"], a["version"])}
+        repo = None if os.path.isdir(str(body["url"])) else "/".join(source.parse_github(str(body["url"]))[:2])
+        return {"started": gate.check_definition(a, repo)}
+    if path == "/api/catalog":
+        gate.sync_catalog(force=True)
+        return gate.catalog.status() if gate.catalog else {"error": "The catalog is switched off"}
     if path == "/api/scan_all_installed":
         # queued behind the one-scan-at-a-time limit, so apps are scanned one after another
+        if not gate.local_scan:
+            raise PermissionError(LOCAL_OFF)
+
         def run():
             for a in gate.ha.installed_apps():
                 try:
@@ -110,14 +117,17 @@ def route(gate, path, body):
         threading.Thread(target=run, daemon=True).start()
         return {"started": "all installed apps, one after another"}
     if path == "/api/scan_installed":
+        if not gate.local_scan:
+            raise PermissionError(LOCAL_OFF)
         a = gate.ha.installed_definition(str(body["slug"]))
-        threading.Thread(target=gate.scan_definition, args=(a,), daemon=True).start()
+        gate.start_scan(a)
         return {"started": key(a["slug"], a["version"])}
     if path == "/api/rescan":
         for p in gate.ha.pending_apps():
             if p["slug"] == body["slug"]:
-                threading.Thread(target=gate.scan_definition, args=(gate.ha.definition(p), key(p["slug"], p["latest"])),
-                                 daemon=True).start()
+                if not gate.local_scan:
+                    raise PermissionError(LOCAL_OFF)
+                gate.start_scan(gate.ha.definition(p), key(p["slug"], p["latest"]))
                 return {"started": key(p["slug"], p["latest"])}
         raise ValueError("No pending update for that app")
     if path == "/api/options":

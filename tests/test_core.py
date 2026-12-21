@@ -134,7 +134,7 @@ class GateTests(unittest.TestCase):
         d = tempfile.mkdtemp()
         ha = FakeHA()
         scan = lambda a, o: engine.scan_app(a, dict(o, scanner="grype"), fake_runners(grype))
-        return Gate(Store(os.path.join(d, "s.json")), opts, ha, scan), ha
+        return Gate(Store(os.path.join(d, "s.json")), dict(opts, local_scan=True), ha, scan), ha
 
     def test_clean_update_is_installed_when_auto(self):
         gate, ha = self.make({"matches": []}, auto_install=True)
@@ -342,6 +342,28 @@ class SaveOptions(unittest.TestCase):
         time.sleep(0.2)
         gate.cycle.assert_not_called()
 
+    def test_catalog_can_be_switched_while_running(self):
+        gate = self.make()
+        gate.open_catalog = lambda: "catalog"
+        gate.save_options({"catalog": False})
+        self.assertIsNone(gate.catalog)
+        gate.store.put_result("a@1", {"source": "catalog"})
+        gate.sync_catalog()
+        self.assertEqual(gate.store.data["results"], {})
+        gate.save_options({"catalog": True})
+        self.assertEqual((gate.catalog, gate.next_sync), ("catalog", 0))
+
+    def test_loop_applies_the_catalog_with_checks_off(self):
+        gate = self.make(auto_scan=False)
+        gate.cycle, gate.sync_catalog = mock.Mock(), mock.Mock()
+        threading.Thread(target=gate.loop, daemon=True).start()
+        time.sleep(0.1)
+        self.assertEqual(gate.sync_catalog.call_count, 1)
+        gate.save_options({"block_severity": "high"})
+        time.sleep(0.1)
+        self.assertEqual(gate.sync_catalog.call_count, 2)
+        gate.cycle.assert_not_called()
+
     def test_token_is_not_logged(self):
         gate = self.make()
         gate.save_options({"github_token": "ghp_x"})
@@ -363,7 +385,7 @@ class SaveOptions(unittest.TestCase):
 
     def test_auto_install_waits_when_rules_changed(self):
         scan = lambda a, o: engine.scan_app(a, dict(o, scanner="grype"), fake_runners({"matches": []}))
-        gate = Gate(Store(os.path.join(tempfile.mkdtemp(), "s.json")), {}, FakeHA(), scan)
+        gate = Gate(Store(os.path.join(tempfile.mkdtemp(), "s.json")), {"local_scan": True}, FakeHA(), scan)
         gate.cycle()
         gate.opts = {"auto_install": True, "block_severity": "high"}
         gate.cycle()

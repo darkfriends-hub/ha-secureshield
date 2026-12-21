@@ -1,4 +1,10 @@
 configuration:
+  catalog:
+    name: "Use the central catalog"
+    description: "Downloads signed scan results for the official Home Assistant apps. Your app list never leaves this device."
+  local_scan:
+    name: "Scan on this device"
+    description: "Needs several GB of free memory. On a small host a scan can make the whole system hang."
   scanner:
     name: "Scanner"
     description: "Grype is the default. Both finds more but takes about twice the work."
@@ -19,7 +25,7 @@ configuration:
     description: "An app that asks for one of these is blocked. The SecureShield panel lists them with explanations under Scan settings."
   auto_scan:
     name: "Check updates in the background"
-    description: "Scans pending app updates. Needs a lot of memory and CPU and can make a small host hang."
+    description: "Checks pending app updates, so you know the result before you install them."
   scan_interval_minutes:
     name: "Check interval in minutes"
     description: "15 to 1440. How often to look for new updates."
