@@ -4,13 +4,20 @@ import threading
 import time
 import traceback
 
-from . import engine, images, log, options as settings, registry
-from .ha import HA, AppList
+from . import engine, images, log, options as settings, registry, source
+from .ha import HA, SLUG, AppList
 
 OFFICIAL = "home-assistant/addons"  # its apps carry the Supervisor slug prefix "core"
 LOCAL_OFF = ("Not in the catalog. Scanning on this device is switched off (option local_scan), "
              "because it can overload systems with little memory.")
 NO_SCANNER = "Not in the catalog. This SecureShield contains no scanner, so it can only check apps from the catalog."
+
+
+class NotInCatalog(PermissionError):
+    """No result for this app, and none can be made here. `about` tells the panel what is known instead."""
+    def __init__(self, reason, about):
+        super().__init__(reason)
+        self.about = about
 
 
 def key(slug, version):
@@ -98,13 +105,51 @@ class Gate:
 
     def check_definition(self, app, repo=None):
         """Check one app before it is installed: catalog first, local scan only if switched on."""
-        if repo and repo.lower() == OFFICIAL:
+        official = bool(repo) and repo.lower() == OFFICIAL
+        if official:
             hit = self.from_catalog(dict(app, slug="core_" + app["slug"]))
             if hit:
                 self.store.put_result(key(hit["slug"], hit["version"]), hit)
                 return key(hit["slug"], hit["version"])
+        if not self.local_scan:
+            raise self.not_in_catalog(app["name"], app["version"], "core_" + app["slug"] if official else None)
         self.start_scan(app)
         return key(app["slug"], app["version"])
+
+    def not_in_catalog(self, name, version, slug=None):
+        known = self.catalog.newest(self.arch) if self.catalog else {}
+        return NotInCatalog(LOCAL_OFF if self.can_scan else NO_SCANNER, {
+            "name": name, "version": version, "apps": len(known), "catalog": bool(self.catalog),
+            "versions": self.catalog.versions(slug, self.arch) if self.catalog and slug else []})
+
+    def app_names(self):
+        """Apps to choose from by name: the store of this Home Assistant, plus what only the catalog knows."""
+        known, problem = self.catalog.newest(self.arch) if self.catalog else {}, None
+        try:
+            apps = self.ha.store_apps()
+        except Exception as e:
+            apps, problem = [], str(e)
+            log.say("ha", "could not read the app store: %s" % e)
+        listed = {a["slug"] for a in apps}
+        apps += [{"slug": s, "name": e["name"], "description": "", "version": e["version"],
+                  "repository": "", "installed": False} for s, e in known.items() if s not in listed]
+        return {"apps": [dict(a, checked=a["slug"] in known) for a in apps], "error": problem}
+
+    def check_slug(self, slug):
+        """Check one app of the store, chosen by name. GitHub is only asked for official apps or for a local scan."""
+        if not SLUG.fullmatch(slug):
+            raise ValueError("invalid slug")
+        token = self.opts.get("github_token") or None
+        if slug.startswith("core_"):
+            hit = source.load("https://github.com/" + OFFICIAL, token, slug[len("core_"):])
+            if not hit:
+                raise ValueError("This app is no longer in the official repository")
+            return self.check_definition(hit[0], OFFICIAL)
+        p = self.ha.store_app(slug)
+        if not self.local_scan:
+            raise self.not_in_catalog(p["name"], p["latest"], slug)
+        self.start_scan(self.ha.definition(p))
+        return key(slug, p["latest"])
 
     def start_scan(self, app, k=None):
         self.need_local_scan()

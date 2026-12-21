@@ -11,7 +11,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path[:0] = [os.path.join(ROOT, "secureshield"), os.path.join(ROOT, "tools")]
 
 import build_catalog  # noqa: E402
-from scanner import catalog, registry, web  # noqa: E402
+from scanner import catalog, gate as gate_module, registry, web  # noqa: E402
 from scanner.gate import Gate  # noqa: E402
 from scanner.store import Store  # noqa: E402
 
@@ -188,6 +188,39 @@ class GateWithCatalog(unittest.TestCase):
         self.assertEqual(gate.check_definition(app, "home-assistant/addons"), "core_demo@2.0")
         with self.assertRaises(PermissionError):
             gate.check_definition(app, "someone/addons")
+
+    def test_app_outside_the_catalog_gets_an_answer(self):
+        gate, ha = self.make(data())
+        ha.store_app = lambda slug: {"slug": slug, "name": "Other", "latest": "5", "info": {}}
+        with mock.patch.object(gate_module.source, "load", side_effect=AssertionError("asked GitHub")):
+            about = web.route(gate, "/api/check", {"slug": "abc_other"})["unknown"]
+        self.assertEqual(about, {"name": "Other", "version": "5", "apps": 1, "catalog": True, "versions": []})
+        app = {"name": "Demo", "slug": "demo", "version": "3.0", "config": {}, "build": None, "origin": "demo"}
+        with mock.patch.object(gate_module.source, "load", return_value=[app]):
+            newer = web.route(gate, "/api/check", {"slug": "core_demo"})["unknown"]
+            link = web.route(gate, "/api/scan", {"url": "https://github.com/someone/addons"})["unknown"]
+        self.assertEqual((newer["version"], newer["versions"], link["versions"]), ("3.0", ["2.0"], []))
+        gate.catalog = None
+        self.assertFalse(web.route(gate, "/api/check", {"slug": "abc_other"})["unknown"]["catalog"])
+
+    def test_official_app_is_checked_by_name(self):
+        gate, _ = self.make(data([CRITICAL]))
+        app = {"name": "Demo", "slug": "demo", "version": "2.0", "config": {}, "build": None, "origin": "demo"}
+        with mock.patch.object(gate_module.source, "load", return_value=[app]) as load:
+            self.assertEqual(web.route(gate, "/api/check", {"slug": "core_demo"}), {"started": "core_demo@2.0"})
+        self.assertEqual(load.call_args[0], ("https://github.com/home-assistant/addons", None, "demo"))
+        with self.assertRaises(ValueError):
+            web.route(gate, "/api/check", {"slug": "core_../x"})
+
+    def test_names_come_from_store_and_catalog(self):
+        gate, ha = self.make(data())
+        other = {"slug": "abc_other", "name": "Other", "description": "", "version": "5", "repository": "R", "installed": True}
+        ha.store_apps = lambda: [other]
+        names = gate.app_names()
+        self.assertEqual([(a["slug"], a["checked"]) for a in names["apps"]], [("abc_other", False), ("core_demo", True)])
+        ha.store_apps = mock.Mock(side_effect=OSError("offline"))
+        names = gate.app_names()
+        self.assertEqual(([a["slug"] for a in names["apps"]], names["error"]), (["core_demo"], "offline"))
 
     def test_results_of_an_earlier_catalog_go_away_local_ones_stay(self):
         gate, _ = self.make(data())

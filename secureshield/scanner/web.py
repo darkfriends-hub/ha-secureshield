@@ -6,7 +6,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import backends, log, options, risk, source
-from .gate import Gate, key
+from .gate import Gate, NotInCatalog, key
 from .ha import HA
 
 ALLOWED_CLIENTS = {"172.30.32.2", "127.0.0.1", "::1"}
@@ -49,6 +49,8 @@ def make_handler(gate, restrict):
                 self._send(200, open(UI, "rb").read(), "text/html; charset=utf-8")
             elif path == "/api/state":
                 self._send(200, state(gate))
+            elif path == "/api/apps":
+                self._send(200, gate.app_names())
             elif path == "/api/icon":
                 slug = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("slug", [""])[0]
                 try:
@@ -98,7 +100,15 @@ def route(gate, path, body):
         except source.ChooseApp as c:
             return {"choose": [{"app": x["origin"], "name": x["name"], "version": x["version"]} for x in c.apps]}
         repo = None if os.path.isdir(str(body["url"])) else "/".join(source.parse_github(str(body["url"]))[:2])
-        return {"started": gate.check_definition(a, repo)}
+        try:
+            return {"started": gate.check_definition(a, repo)}
+        except NotInCatalog as e:
+            return {"unknown": e.about}
+    if path == "/api/check":
+        try:
+            return {"started": gate.check_slug(str(body["slug"]))}
+        except NotInCatalog as e:
+            return {"unknown": e.about}
     if path == "/api/catalog":
         gate.sync_catalog(force=True)
         return gate.catalog.status() if gate.catalog else {"error": "The catalog is switched off"}
