@@ -276,10 +276,13 @@ def read(*path):
 class Options(unittest.TestCase):
     def test_matches_config_translations_and_page(self):
         cfg = yaml.safe_load(read("config.yaml"))
-        self.assertEqual(options.DEFAULTS, cfg["options"])
+        # settings of the local scan are optional: Home Assistant hides them, because the published image has no scanner
+        optional = {k for k, v in cfg["schema"].items() if v[-1] == "?" and k != "github_token"}
+        self.assertEqual(optional, {"local_scan", "scanner", "arch", "low_resource"})
+        self.assertEqual({k: v for k, v in options.DEFAULTS.items() if k not in optional}, cfg["options"])
         self.assertEqual(set(options.DEFAULTS), set(cfg["schema"]))
         for k, values in options.CHOICES.items():
-            self.assertEqual(cfg["schema"][k], "list(%s)" % "|".join(values))
+            self.assertEqual(cfg["schema"][k].rstrip("?"), "list(%s)" % "|".join(values))
         self.assertEqual(cfg["schema"]["scan_interval_minutes"], "int(%d,%d)" % options.INTERVAL)
         for lang in ("en", "de"):
             self.assertEqual(set(yaml.safe_load(read("translations", lang + ".yaml"))["configuration"]), set(cfg["schema"]))

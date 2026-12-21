@@ -1,6 +1,6 @@
 # SecureShield: status and next steps
 
-Status: 0.4.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
+Status: 0.5.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
 The panel (`scanner/ui.html`) has three views: overview, app details (`#app/<slug>@<version>`) and settings. All share one
 look: colours as tokens in `:root`, green, amber and red only for what the rules do (pass, warn, block), grey for unknown.
 It replaces the first design target, `docs/design-mockup.png`. Done: result counts that filter the list, sorting, cards
@@ -11,12 +11,21 @@ analysis), disable/deactivate actions.
 - Scans always cover exactly one app. Never scan whole repositories.
 - Grype inside a Home Assistant VM with 3 GB RAM overloaded the host three times, even with nice, GOMAXPROCS=1 and
   GOMEMLIMIT. Since 0.2.0 scans run centrally in GitHub Actions and the app only reads the signed catalog;
-  scanning on the device is off by default (`local_scan`).
+  since 0.5.0 the app image contains no scanner. `local_scan` and its settings only appear in an image that has one.
+- Building the image on that VM overloaded it too. Never build there.
 - Supervisor does not report an app's image name. The app reads it from the app's own config in its repository.
 - Supervisor store: adding this repository as a custom app repository failed on reload with
   "Ref 'main' did not resolve to an object", very likely because the repository used SHA-256 Git objects, which
   GitPython cannot resolve. Since 2026-12-21 the repository uses SHA-1 (the old one is kept as
   `ha-secureshield-sha256`). Adding it to the store has not been tested since. It is installed as a local app.
+
+## App image
+- `.github/workflows/image.yml` builds amd64 and arm64 and publishes `ghcr.io/darkfriends-hub/ha-secureshield:<version>`
+  after a push to `main`. Pull requests only build and test it. A version is published once and never replaced, so every
+  change under `secureshield/` needs a new `version` in `config.yaml`.
+- Because `config.yaml` has `image`, the Supervisor downloads that tag, also for a local app in `/addons`. For a build on a
+  development machine, remove the `image` line.
+- GitHub creates the package as private. It has to be made public once by hand; the workflow fails until then.
 
 ## Scan catalog
 - `.github/workflows/catalog.yml` runs daily: `tools/build_catalog.py` makes one Syft SBOM per image digest (cached) and
@@ -37,4 +46,4 @@ analysis), disable/deactivate actions.
 2. Digest check at install time for results of local scans, registry credentials.
 3. HACS integrations and cards (Barkley is an existing tool for that).
 4. Move off the deprecated Supervisor TCP API.
-5. Pin Grype and Trivy in the app image (pinned in the catalog workflow), sign the image.
+5. Sign the app image.

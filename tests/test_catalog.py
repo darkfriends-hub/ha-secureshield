@@ -172,6 +172,16 @@ class GateWithCatalog(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 web.route(gate, path, body)
 
+    def test_image_without_a_scanner_ignores_local_scan(self):
+        gate, _ = self.make(data(), slug="abc_demo", local_scan=True)
+        self.assertTrue(gate.local_scan)
+        gate.can_scan, gate.scan = False, mock.Mock()
+        self.assertFalse(gate.local_scan)
+        gate.cycle()
+        with self.assertRaisesRegex(PermissionError, "contains no scanner"):
+            web.route(gate, "/api/scan_installed", {"slug": "abc_demo"})
+        gate.scan.assert_not_called()
+
     def test_check_before_install_only_matches_the_official_repository(self):
         gate, _ = self.make(data())
         app = {"name": "Demo", "slug": "demo", "version": "2.0", "config": {}, "build": None}

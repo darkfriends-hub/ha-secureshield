@@ -4,7 +4,7 @@ configuration:
     description: "Downloads signed scan results for the official Home Assistant apps. Your app list never leaves this device."
   local_scan:
     name: "Scan on this device"
-    description: "Needs several GB of free memory. On a small host a scan can make the whole system hang."
+    description: "Works only in a self-built image that contains Grype or Trivy. Needs several GB of free memory. On a small host a scan can make the whole system hang."
   scanner:
     name: "Scanner"
     description: "Grype is the default. Both finds more but takes about twice the work."

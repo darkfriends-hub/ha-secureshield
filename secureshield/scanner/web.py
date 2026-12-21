@@ -6,7 +6,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import backends, log, options, risk, source
-from .gate import LOCAL_OFF, Gate, key
+from .gate import Gate, key
 from .ha import HA
 
 ALLOWED_CLIENTS = {"172.30.32.2", "127.0.0.1", "::1"}
@@ -80,7 +80,7 @@ def state(gate):
                 "key": key(p["slug"], p["latest"])} for p in pending]
     return {"pending": pending, "installed": installed, "results": gate.store.data["results"], "overrides": gate.store.data["overrides"],
             "busy": sorted(gate.busy), "catalog": gate.catalog.status() if gate.catalog else None,
-            "backends": backends.available(), "log": gate.log,
+            "backends": backends.available(), "can_scan": gate.can_scan, "local_scan": gate.local_scan, "log": gate.log,
             "options": options.public(gate.opts), "next_check": int(gate.next_check),
             "outdated": sorted(k for k, r in gate.store.data["results"].items()
                                if not options.same_rules(r, gate.opts)),
@@ -104,8 +104,7 @@ def route(gate, path, body):
         return gate.catalog.status() if gate.catalog else {"error": "The catalog is switched off"}
     if path == "/api/scan_all_installed":
         # queued behind the one-scan-at-a-time limit, so apps are scanned one after another
-        if not gate.local_scan:
-            raise PermissionError(LOCAL_OFF)
+        gate.need_local_scan()
 
         def run():
             for a in gate.ha.installed_apps():
@@ -116,16 +115,14 @@ def route(gate, path, body):
         threading.Thread(target=run, daemon=True).start()
         return {"started": "all installed apps, one after another"}
     if path == "/api/scan_installed":
-        if not gate.local_scan:
-            raise PermissionError(LOCAL_OFF)
+        gate.need_local_scan()
         a = gate.ha.installed_definition(str(body["slug"]))
         gate.start_scan(a)
         return {"started": key(a["slug"], a["version"])}
     if path == "/api/rescan":
         for p in gate.ha.pending_apps():
             if p["slug"] == body["slug"]:
-                if not gate.local_scan:
-                    raise PermissionError(LOCAL_OFF)
+                gate.need_local_scan()
                 gate.start_scan(gate.ha.definition(p), key(p["slug"], p["latest"]))
                 return {"started": key(p["slug"], p["latest"])}
         raise ValueError("No pending update for that app")

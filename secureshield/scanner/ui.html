@@ -129,7 +129,7 @@ dl{display:grid;grid-template-columns:112px 1fr;gap:10px 16px;margin:12px 0 0}dt
 
 <section class="sec"><header><h2>Central catalog</h2><p id="catinfo"></p></header>
 <div class="row"><div><label for="o-catalog">Use the central catalog</label><p id="d-catalog">Downloads signed scan results for the official Home Assistant apps. Your app list never leaves this device.</p></div><input type="checkbox" role="switch" class="sw" id="o-catalog" data-sw="catalog" aria-describedby="d-catalog"></div>
-<div class="note" id="n-none">Without the catalog and without scans on this device, SecureShield cannot check any app.</div>
+<div class="note" id="n-none">With these settings SecureShield cannot check any app.</div>
 </section>
 
 <section class="sec"><header><h2>Automatic checks</h2><p id="next"></p></header>
@@ -155,7 +155,7 @@ dl{display:grid;grid-template-columns:112px 1fr;gap:10px 16px;margin:12px 0 0}dt
 <section class="sec"><header><h2>Permissions you never accept</h2><p>An app that asks for a selected permission is blocked, even without a vulnerability.</p></header>
 <div class="perm" id="perm"></div></section>
 
-<section class="sec"><header><h2>Scanning on this device</h2><p>For apps that are not in the catalog.</p></header>
+<section class="sec" id="localsec"><header><h2>Scanning on this device</h2><p>For apps that are not in the catalog.</p></header>
 <div class="row"><div><label for="o-local_scan">Scan on this device</label><p id="d-local_scan">Adds scan buttons to the apps. Automatic checks then also scan updates the catalog does not know.</p></div><input type="checkbox" role="switch" class="sw" id="o-local_scan" data-sw="local_scan" aria-describedby="d-local_scan"></div>
 <div class="note" id="n-load">Scanning needs a lot of memory and CPU. On a small Home Assistant host it can make the whole system hang. Several GB of free memory are needed.</div>
 <fieldset class="pick" data-dep="local_scan" aria-label="Scanner">
@@ -212,34 +212,34 @@ function rows(){const out=S.installed.map(a=>({slug:a.slug,name:a.name,version:a
 const go=(slug,version)=>location.hash='app/'+encodeURIComponent(slug+'@'+version);
 const busy=x=>S.busy.includes(x.slug+'@'+x.version);
 function scanButton(x){const b=el('button','',busy(x)?'Scanning…':x.r?'Scan again':'Scan');b.disabled=busy(x);b.onclick=()=>api('api/scan_installed',{slug:x.slug}).then(()=>{say('Scanning '+x.name+'. This can take several minutes.');refresh()}).catch(oops);return b}
-function why(r){if(failed(r))return 'The check failed, so vulnerabilities are unknown. '+(r.errors[0]||'').slice(0,200);if(!r)return S.options.local_scan?'Not scanned yet.':'Not in the catalog, so vulnerabilities are unknown.';
+function why(r){if(failed(r))return 'The check failed, so vulnerabilities are unknown. '+(r.errors[0]||'').slice(0,200);if(!r)return S.local_scan?'Not scanned yet.':'Not in the catalog, so vulnerabilities are unknown.';
  return r.reasons.length?r.reasons.map(upper).join('. ')+'.':'Nothing found that your rules warn about or block.'}
 const hasCounts=r=>r&&r.images.length&&!failed(r);
 function card(x){const r=x.r,c=el('article','card'),h=el('div','head'),t=el('div','grow');
  t.append(el('h3','',x.name),el('div','mut','Version '+x.version+(x.installed?'':', not installed')));h.append(icon(x.icon,x.name,r),t,pill(r));c.append(h);
  if(hasCounts(r))c.append(countBar(r));c.append(el('div','why',why(r)));
  const f=el('div','foot');f.append(el('span','mut',r&&r.score!=null?'Risk '+score10(r.score)+' of 10':''));
- if(S.options.local_scan&&x.installed)f.append(scanButton(x));
+ if(S.local_scan&&x.installed)f.append(scanButton(x));
  if(r){const b=el('button','','View details');b.setAttribute('aria-label','View details of '+x.name);b.onclick=()=>go(x.slug,x.version);f.append(b)}
  if(f.childElementCount>1)c.append(f);return c}
-function table(list){const w=el('div','sec scroll'),t=el('table'),hd=el('tr');['App','Version','Result','Risk',...DOWN.map(s=>NAME[s]),'Exposure'].forEach((h,i)=>{const e=el('th',i>2&&i<8?'n':'',h);e.scope='col';hd.append(e)});if(S.options.local_scan)hd.append(el('th'));t.append(hd);
+function table(list){const w=el('div','sec scroll'),t=el('table'),hd=el('tr');['App','Version','Result','Risk',...DOWN.map(s=>NAME[s]),'Exposure'].forEach((h,i)=>{const e=el('th',i>2&&i<8?'n':'',h);e.scope='col';hd.append(e)});if(S.local_scan)hd.append(el('th'));t.append(hd);
  list.forEach(x=>{const r=x.r,tr=el('tr'),nm=el('td'),who=el('div','who'),res=el('td'),n=hasCounts(r)?counts(r):null,cell=(v,c)=>el('td',c||'',v);
   if(r){const b=el('button','link',x.name);b.onclick=()=>go(x.slug,x.version);who.append(icon(x.icon,x.name,r),b)}else who.append(icon(x.icon,x.name,r),el('b','',x.name));nm.append(who);res.append(pill(r));
   tr.append(nm,cell(x.version),res,cell(r&&r.score!=null?score10(r.score):'–','n'),...DOWN.map(s=>cell(n?String(n[s]||0):'–','n')),cell(r&&r.exposure?EXPS[r.exposure]:'–'));
-  if(S.options.local_scan){const a=el('td');if(x.installed)a.append(scanButton(x));tr.append(a)}t.append(tr)});w.append(t);return w}
+  if(S.local_scan){const a=el('td');if(x.installed)a.append(scanButton(x));tr.append(a)}t.append(tr)});w.append(t);return w}
 function pendingRow(p){const r=S.results[p.key],row=el('div','item'),who=el('div','who'),t=el('div','grow'),a=el('div','acts');
  t.append(el('h3','',p.name),el('div','mut',p.installed+' to '+p.latest));who.append(icon(S.installed.find(x=>x.slug==p.slug&&x.icon),p.name,r),t);
  a.append(S.busy.includes(p.key)?el('span','pill off0','Scanning…'):pill(r));
  if(r){const b=el('button','','View details');b.setAttribute('aria-label','View details of the update of '+p.name);b.onclick=()=>go(p.slug,p.latest);a.append(b)}
- if(S.options.local_scan){const b=el('button','',r?'Scan again':'Scan');b.disabled=S.busy.includes(p.key);b.onclick=()=>api('api/rescan',{slug:p.slug}).then(()=>{say('Scanning the update of '+p.name+'.');refresh()}).catch(oops);a.append(b)}
+ if(S.local_scan){const b=el('button','',r?'Scan again':'Scan');b.disabled=S.busy.includes(p.key);b.onclick=()=>api('api/rescan',{slug:p.slug}).then(()=>{say('Scanning the update of '+p.name+'.');refresh()}).catch(oops);a.append(b)}
  if((r&&r.verdict=='approved')||S.overrides[p.key]){const b=el('button','primary','Install');b.onclick=()=>inst(p,false);a.append(b)}
  else if(r){const b=el('button','','Install anyway');b.onclick=async()=>{if(await ask('Install '+p.name+' '+p.latest+' anyway?',why(r)+' This version stays allowed afterwards.','Install anyway'))inst(p,true)};a.append(b)}
  row.append(who,a);return row}
 function head(){const c=S.catalog,parts=[];parts.push(!c?'Catalog off':c.generated_at?'Catalog from '+when(c.generated_at):'No catalog downloaded yet');parts.push(S.pending.length?plural(S.pending.length,'pending update'):'no pending updates');
- $('sub').textContent=parts.join(', ')+'.';const w=!c?(S.options.local_scan?'':'The catalog and scans on this device are both off, so no app can be checked.'):(c.stale?'The catalog is outdated and approves no updates. ':'')+(c.error?'The last catalog update failed: '+c.error:'');
+ $('sub').textContent=parts.join(', ')+'.';const w=!c?(S.local_scan?'':S.can_scan?'The catalog and scans on this device are both off, so no app can be checked.':'The catalog is off, so no app can be checked.'):(c.stale?'The catalog is outdated and approves no updates. ':'')+(c.error?'The last catalog update failed: '+c.error:'');
  $('warnbar').textContent=w;$('warnbar').hidden=!w}
 function render(){if(!S)return;head();
- $('all').hidden=!S.options.local_scan;$('cat').hidden=!S.catalog;
+ $('all').hidden=!S.local_scan;$('cat').hidden=!S.catalog;
  const all=rows(),n=k=>all.filter(x=>status(x.r)==k).length;
  const parts=[['all','Apps','all',all.length],...['bad','warn','ok','failed','none'].filter(k=>k!='failed'||n(k)).map(k=>[k,k=='warn'?'Warnings':RES[k][0],RES[k][1],n(k)])];
  if(!parts.some(p=>p[0]==tab))tab='all';
@@ -308,7 +308,7 @@ function settings(){if(!S||$('settings').hidden)return;
  if(I.dataset.s!=steps.join()){I.dataset.s=steps.join();I.replaceChildren(...steps.map(m=>{const o=el('option','',every(m).replace(/^./,c=>c.toUpperCase()));o.value=m;return o}))}
  I.value=iv;$('o-arch').value=opt('arch');
  document.querySelectorAll('[data-dep]').forEach(d=>{const on=opt(d.dataset.dep);d.classList.toggle('off',!on);d.querySelectorAll('input,select').forEach(i=>i.disabled=!on)});
- $('n-load').hidden=!opt('local_scan');$('n-none').hidden=opt('catalog')||opt('local_scan');
+ $('localsec').hidden=!S.can_scan;$('n-load').hidden=!opt('local_scan');$('n-none').hidden=opt('catalog')||S.can_scan&&opt('local_scan');
  const c=S.catalog;$('catinfo').textContent=!opt('catalog')?'Off.':!c?'After you save, SecureShield downloads the catalog.':(c.generated_at?'Results from '+new Date(c.generated_at*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+(c.stale?'. This catalog is outdated and approves nothing.':'.'):'No catalog downloaded yet.')+(c.error?' Last update failed: '+c.error:'');
  $('next').textContent='auto_scan' in draft||'scan_interval_minutes' in draft?(auto?'After you save, the first check runs '+every(iv).replace('every hour','in 1 hour').replace('once a day','in 24 hours').replace('every','in')+'.':'After you save, updates are no longer checked by themselves.')
   :!auto?'Off. Pending updates are not checked by themselves.':S.next_check*1000>Date.now()?'Next check: '+new Date(S.next_check*1000).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':'A check is running now.';

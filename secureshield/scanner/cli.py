@@ -46,7 +46,7 @@ def main(argv=None):
             return Catalog(os.path.join(data, "catalog.json"))
         catalog = open_catalog() if opts.get("catalog", True) else None
         serve(Gate(Store(os.path.join(data, "state.json")), opts, catalog=catalog,
-                   open_catalog=open_catalog), restrict=bool(os.environ.get("SUPERVISOR_TOKEN")))
+                   open_catalog=open_catalog, can_scan=any(backends.available().values())), restrict=bool(os.environ.get("SUPERVISOR_TOKEN")))
         return 0
     opts = {"scanner": a.scanner, "arch": a.arch, "block_severity": a.block, "warn_severity": a.warn,
             "fixable_only": not a.all_vulns}

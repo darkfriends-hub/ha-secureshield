@@ -8,5 +8,5 @@ mkdir -p "$GRYPE_DB_CACHE_DIR" "$TRIVY_CACHE_DIR" "$TUF_ROOT"
 bashio::log.info "Starting SecureShield"
 cd /opt/secureshield
 export SCANNER_LOW_RESOURCE=$(bashio::config "low_resource")
-case "$SCANNER_LOW_RESOURCE" in true) SCANNER_LOW_RESOURCE=1;; *) SCANNER_LOW_RESOURCE=0;; esac
+case "$SCANNER_LOW_RESOURCE" in false) SCANNER_LOW_RESOURCE=0;; *) SCANNER_LOW_RESOURCE=1;; esac
 exec python3 -u -m scanner serve

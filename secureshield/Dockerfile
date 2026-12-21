@@ -4,15 +4,8 @@ FROM ghcr.io/sigstore/cosign/cosign:v3.1.7@sha256:14c59b6bf8c81a92558aef36289788
 
 FROM ${BUILD_FROM}
 
-# Leave empty to install the latest release. Pin both for reproducible builds.
-ARG GRYPE_VERSION=""
-ARG TRIVY_VERSION=""
-
-RUN apk add --no-cache python3 py3-yaml curl ca-certificates \
-    && curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh \
-        | sh -s -- -b /usr/local/bin ${GRYPE_VERSION:+v$GRYPE_VERSION} \
-    && curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
-        | sh -s -- -b /usr/local/bin ${TRIVY_VERSION:+v$TRIVY_VERSION}
+# Grype and Trivy are left out on purpose: results come from the catalog, and scans can overload small hosts.
+RUN apk add --no-cache python3 py3-yaml ca-certificates
 
 COPY --from=cosign /ko-app/cosign /usr/local/bin/cosign
 COPY scanner /opt/secureshield/scanner

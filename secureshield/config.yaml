@@ -1,8 +1,10 @@
 name: SecureShield
-version: "0.4.0"
+version: "0.5.0"
 slug: secureshield
 description: Shows known vulnerabilities of Home Assistant apps from a signed central catalog and gates updates
 url: https://github.com/darkfriends-hub/ha-secureshield
+# Built by .github/workflows/image.yml. Home Assistant downloads it instead of building it.
+image: ghcr.io/darkfriends-hub/ha-secureshield
 arch:
   - amd64
   - aarch64
@@ -18,9 +20,6 @@ hassio_role: manager
 homeassistant_api: true
 options:
   catalog: true
-  local_scan: false
-  scanner: grype
-  arch: auto
   fixable_only: true
   warn_severity: high
   block_severity: critical
@@ -30,12 +29,8 @@ options:
   auto_install: false
   notify: true
   github_token: ""
-  low_resource: true
 schema:
   catalog: bool
-  local_scan: bool
-  scanner: list(grype|trivy|both)
-  arch: list(auto|amd64|aarch64|all)
   fixable_only: bool
   warn_severity: list(low|medium|high|critical|none)
   block_severity: list(low|medium|high|critical|none)
@@ -46,4 +41,8 @@ schema:
   auto_install: bool
   notify: bool
   github_token: password?
-  low_resource: bool
+  # only used when Grype or Trivy is in the image, which is not the case for the published one
+  local_scan: bool?
+  scanner: list(grype|trivy|both)?
+  arch: list(auto|amd64|aarch64|all)?
+  low_resource: bool?

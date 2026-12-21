@@ -2,32 +2,33 @@
 
 Pre-install vulnerability scanner and update gate for Home Assistant apps (add-ons).
 Results come from a **signed central catalog** that is rebuilt daily, so your Home Assistant does no scanning.
-Optionally it scans on the device with **Grype**, **Trivy** or **both**. It also checks the permissions an app requests. Updates are only installed once SecureShield has approved that exact version.
+To check an app outside the catalog, run the command line version with **Grype**, **Trivy** or **both** on another computer. It also checks the permissions an app requests. Updates are only installed once SecureShield has approved that exact version.
 
-> Status: 0.1.x, early. The core logic is unit-tested with mocked scanners. The container build and the
+> Status: early. The core logic is unit-tested with mocked scanners. The published image and the current
 > Supervisor integration have **not** yet been tested on a real Home Assistant. See "Known gaps".
 
 ## Install
 
 Settings > Apps > App store > Repositories, add `https://github.com/darkfriends-hub/ha-secureshield`,
-then install **SecureShield** and open it from the sidebar.
+then install **SecureShield** and open it from the sidebar. Home Assistant downloads a finished image for amd64 or
+aarch64 from `ghcr.io/darkfriends-hub/ha-secureshield`; nothing is built on your device.
 
 ## Scan catalog
 
 GitHub Actions scans the images of the [official Home Assistant apps](https://github.com/home-assistant/addons) every
 day with Syft and Grype and publishes one signed file. SecureShield downloads that whole file, verifies that it was
 signed by this repository's workflow, and compares it with your apps locally. Nobody learns which apps you use.
-Other apps are shown as "Not checked" unless you turn on `local_scan`.
+Other apps are shown as "Not checked". The published image contains no scanner, so it cannot scan them on the device.
 
 ## What it does
 
 - **Check before installing:** paste the URL of an app repository (GitHub). SecureShield reads each app's
-  `config.yaml`, resolves the image (`{arch}` and version), scans it without running it and lists risky permissions
+  `config.yaml` and looks up exactly that version in the catalog. It also lists risky permissions
   (`docker_api`, `full_access`, `privileged`, `host_network`, AppArmor off and more).
-- **Gate for updates:** pending app updates are scanned automatically. Each version gets a verdict
+- **Gate for updates:** pending app updates are compared with the catalog automatically. Each version gets a verdict
   (`approved`, `warn`, `blocked`). Install only through SecureShield (button, or automatically after approval with
   `auto_install`). Turn off auto-update on your apps. `warn` and `blocked` create a notification in Home Assistant.
-- **Both scanners or one:** `scanner: grype | trivy | both`. With both, a finding counts once and takes the higher severity.
+- **Both scanners or one (command line):** `--scanner grype | trivy | both`. With both, a finding counts once and takes the higher severity.
 
 ## Options
 
@@ -37,9 +38,6 @@ app's Configuration tab in Home Assistant; changes made there need a restart of 
 | Option | Default | Meaning |
 |---|---|---|
 | `catalog` | `true` | use the signed central catalog |
-| `local_scan` | `false` | also scan on this device. Needs several GB of free memory; small systems can become unresponsive |
-| `scanner` | `grype` | `grype`, `trivy` or `both` |
-| `arch` | `auto` | architecture to scan: host, `amd64`, `aarch64` or `all` |
 | `fixable_only` | `true` | only vulnerabilities with an available fix count towards the verdict |
 | `block_severity` | `critical` | CVE severity that blocks a version (`none` disables) |
 | `warn_severity` | `high` | CVE or permission severity that produces a warning |
@@ -47,8 +45,10 @@ app's Configuration tab in Home Assistant; changes made there need a restart of 
 | `auto_scan` / `scan_interval_minutes` | `true` / `60` | check pending updates in the background |
 | `auto_install` | `false` | install approved updates without asking |
 | `notify` | `true` | persistent notification on `warn` and `blocked` |
-| `low_resource` | `true` | scan on one core with low priority and limited memory |
 | `github_token` | empty | optional, raises the GitHub rate limit for repository scans |
+
+`local_scan`, `scanner`, `arch` and `low_resource` only work in a self-built image that contains Grype or Trivy. The
+published image ignores them. Scanning on the device needs several GB of free memory and can make a small system hang.
 
 ## CLI (outside Home Assistant)
 
@@ -76,7 +76,7 @@ Needs `grype` and/or `trivy` on the PATH. Exit code 0 approved, 1 warning, 2 blo
 - HACS integrations are not scanned yet. Use [Barkley](https://github.com/SeriesOfTubez/ha-barkley) for those.
 - Images from registries that need credentials are not supported.
 - `armv7`/`armhf`/`i386` are accepted by the resolver but untested.
-- Not tested: container build, Supervisor API field names for `info` (`image`, `version_latest`, `apparmor`),
+- Not tested: Supervisor API field names for `info` (`image`, `version_latest`, `apparmor`),
   saving the settings via `POST /addons/self/options`, installing via `POST /addons/<slug>/update`.
 
 ## Development
