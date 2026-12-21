@@ -76,10 +76,16 @@ class HA:
         return data
 
     def installed_definition(self, slug):
-        """Definition of one installed app at its current version."""
+        """Definition of one installed app at its current version, including its image name."""
+        return self.definition(self._installed(slug))
+
+    def installed_info(self, slug):
+        """The same without the image name. Asks only the Supervisor, nothing leaves the device."""
+        return self.app_definition(self._installed(slug))
+
+    def _installed(self, slug):
         info = self._call("GET", "/addons/%s/info" % slug)
-        return self.definition({"slug": slug, "name": info.get("name", slug), "latest": info.get("version"),
-                                "info": info})
+        return {"slug": slug, "name": info.get("name", slug), "latest": info.get("version"), "info": info}
 
     @staticmethod
     def app_definition(p):

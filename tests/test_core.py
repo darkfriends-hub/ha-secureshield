@@ -129,7 +129,7 @@ class GateTests(unittest.TestCase):
         d = tempfile.mkdtemp()
         ha = FakeHA()
         scan = lambda a, o: engine.scan_app(a, dict(o, scanner="grype"), fake_runners(grype))
-        return Gate(Store(os.path.join(d, "s.json")), opts, ha, scan), ha
+        return Gate(Store(os.path.join(d, "s.json")), dict(opts, local_scan=True), ha, scan), ha
 
     def test_clean_update_is_installed_when_auto(self):
         gate, ha = self.make({"matches": []}, auto_install=True)

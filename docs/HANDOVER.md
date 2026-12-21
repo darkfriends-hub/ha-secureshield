@@ -1,6 +1,6 @@
 # SecureShield: status and next steps
 
-Status: 0.1.9. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
+Status: 0.2.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
 Design target for the panel: `docs/design-mockup.png`. Done: summary numbers, filter tabs, sorting, cards and table,
 score, exposure badge, finding chips, app icons, scan and details. Not done: integrations and dashboard cards (needs code
 analysis), disable/deactivate actions, a type filter.
@@ -8,15 +8,31 @@ analysis), disable/deactivate actions, a type filter.
 ## Findings
 - Scans always cover exactly one app. Never scan whole repositories.
 - Grype inside a Home Assistant VM with 3 GB RAM overloaded the host three times, even with nice, GOMAXPROCS=1 and
-  GOMEMLIMIT. Recommendation: run scans externally (CLI on a Mac or NAS) and let the panel import and show results.
+  GOMEMLIMIT. Since 0.2.0 scans run centrally in GitHub Actions and the app only reads the signed catalog;
+  scanning on the device is off by default (`local_scan`).
 - Supervisor does not report an app's image name. The app reads it from the app's own config in its repository.
 - Supervisor store: adding this repository as a custom app repository failed on reload with
-  "Ref 'main' did not resolve to an object" (very likely because this repository uses SHA-256 Git objects,
-  which GitPython cannot resolve; only a new SHA-1 repository would fix that). It is installed as a local app instead.
+  "Ref 'main' did not resolve to an object", very likely because the repository used SHA-256 Git objects, which
+  GitPython cannot resolve. Since 2026-12-21 the repository uses SHA-1 (the old one is kept as
+  `ha-secureshield-sha256`). Adding it to the store has not been tested since. It is installed as a local app.
+
+## Scan catalog
+- `.github/workflows/catalog.yml` runs daily: `tools/build_catalog.py` makes one Syft SBOM per image digest (cached) and
+  matches it with Grype. The job that reads foreign images has no write access; a second job signs and publishes.
+- Published as asset `secureshield-catalog.json` of the release `catalog`: catalog and signature in one file.
+- Signed keyless with cosign, so there is no key to keep or lose. The app accepts only signatures of this workflow file on
+  `main` of this repository. Renaming the repository, the file or the branch locks out installed versions.
+  Every signature also leaves a permanent public entry in the Sigstore transparency log.
+- Contents: official Home Assistant apps only, up to three versions each, amd64 and aarch64. The installed apps of a user
+  are never sent anywhere: every device downloads the whole file and compares locally.
+- GitHub switches off scheduled workflows in public repositories after 60 days without repository activity. The app marks
+  a catalog older than 7 days as outdated and then approves nothing automatically.
+- The Supervisor does not report the digest of an installed image, so installed apps are matched by version. If a tag
+  was replaced after its release, the result says so. Before an update is installed, the digest is compared.
 
 ## Open
-1. External scan mode: CLI produces JSON, panel imports it (or a small API the CLI posts to).
-2. Digest check at install time, registry credentials.
+1. Extend the catalog to community repositories (more `--repo` entries; their slug prefix is a hash of the URL).
+2. Digest check at install time for results of local scans, registry credentials.
 3. HACS integrations and cards (Barkley is an existing tool for that).
 4. Move off the deprecated Supervisor TCP API.
-5. Pin Grype and Trivy versions, sign the image.
+5. Pin Grype and Trivy in the app image (pinned in the catalog workflow), sign the image.
