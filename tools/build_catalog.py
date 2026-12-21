@@ -83,15 +83,20 @@ def add_previous(entries, previous, now, only=None):
 def scan(img, arch, before, sboms):
     """Return the catalog record of one image. `before` is its record in the previous catalog, if any."""
     digest = img.get("digest") or retry(lambda: registry.digest(img["image"]))
-    path = os.path.join(sboms, "%s-%s.json" % (digest.replace(":", "-"), arch))
+    path = os.path.join(sboms, "%s-%s-deep.json" % (digest.replace(":", "-"), arch))
     if not os.path.isfile(path):
         tmp = path + ".tmp"
-        retry(lambda: run(["syft", "scan", "registry:" + registry.pinned(img["image"], digest), "--platform",
+        retry(lambda: run(["syft", "scan", "registry:" + registry.pinned(img["image"], digest), "--scope", "deep-squashed", "--platform",
                            images.PLATFORMS[arch], "-o", "syft-json=" + tmp, "-q"], 1800), 2)
         os.replace(tmp, path)
     os.utime(path)
     report = json.loads(run(["grype", "sbom:" + path, "-o", "json", "-q"], 900))
-    findings = backends.merge({"grype": backends.parse_grype(report)[0]})
+    with open(path, encoding="utf-8") as fh:
+        sbom = json.load(fh)
+    base = backends.base_layers(sbom["source"]["metadata"])
+    if not base:
+        print("note   no Home Assistant base image recognized in %s" % img["image"], flush=True)
+    findings = backends.merge({"grype": backends.parse_grype(report, base)[0]})
     out = {"image": img["image"], "digest": digest, "scanned_at": int(time.time()),
            "findings": catalog.pack(findings)}
     if before and (before["digest"] != digest or before.get("replaced")):

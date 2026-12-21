@@ -52,28 +52,40 @@ def from_catalog(app, opts, record, arch, stale_days=0):
     return evaluate(app, opts, [img], [], notes, record["scanned_at"], "catalog", warnings)
 
 
+def listed(result, opts):
+    """One image as the panel shows it: every vulnerability once, the ones that count first."""
+    rows = sorted(scoring.unique(result["findings"]),
+                  key=lambda f: not (scoring.counts_for_app(f) and (f["fixed"] or not opts["fixable_only"])))
+    return dict(result, counts=counts(rows), findings=rows[:TOP_N], truncated=max(0, len(rows) - TOP_N))
+
+
 def evaluate(app, opts, results, errors, notes, scanned_at=None, origin="local", warnings=()):
     """Turn findings and permissions into score and verdict. `results` hold the complete findings per image."""
     opts = dict(DEFAULTS, **(opts or {}))
     cfg = app["config"]
     perms = risk.assess(cfg)
     reasons = []
-    relevant = [f for r in results for f in r["findings"] if not opts["fixable_only"] or f["fixed"]]
-    results = [dict(r, counts=counts(r["findings"]), findings=r["findings"][:TOP_N],
-                    truncated=max(0, len(r["findings"]) - TOP_N)) for r in results]
+    found = [f for f in scoring.unique(f for r in results for f in r["findings"])
+             if not opts["fixable_only"] or f["fixed"]]
+    relevant = [f for f in found if scoring.counts_for_app(f)]
+    base = [f for f in found if not scoring.counts_for_app(f)]
+    results = [listed(r, opts) for r in results]
     scan_ok = bool(results) and all(r["scanners"] for r in results)
     worst_cve = max((f["severity"] for f in relevant), key=rank, default="none")
     blocked_keys = set(opts["blocked_permissions"])
     for p in perms:
         if p["key"] in blocked_keys:
             reasons.append("Blocked permission: " + p["title"])
+    known = [f["id"] for f in relevant if f.get("exploited")]
+    cve_reason = ("vulnerability with known attacks found: " + ", ".join(known[:3])) if known else (
+        "%s vulnerability found%s" % (worst_cve, " (fixable)" if opts["fixable_only"] else ""))
     if at_least(worst_cve, opts["block_severity"]):
-        reasons.append("%s vulnerability found%s" % (worst_cve, " (fixable)" if opts["fixable_only"] else ""))
+        reasons.append(cve_reason)
     verdict = "blocked" if reasons else None
     if verdict is None:
         warn = list(warnings)
         if at_least(worst_cve, opts["warn_severity"]):
-            warn.append("%s vulnerability found" % worst_cve)
+            warn.append(cve_reason)
         worst_perm = max((p["severity"] for p in perms), key=rank, default="none")
         if at_least(worst_perm, opts["warn_severity"]):
             warn.append("Risky permissions requested")
@@ -84,9 +96,10 @@ def evaluate(app, opts, results, errors, notes, scanned_at=None, origin="local",
     if not results:
         verdict = "unscanned"
         reasons = ["Nothing to scan: " + (notes[0] if notes else "no image")]
-    score, summary = scoring.compute(relevant, perms, scan_ok)  # no score for a failed scan
+    score, summary = scoring.compute(relevant, perms, scan_ok, base)  # no score for a failed scan
     return {"score": score, "summary": summary, "chips": scoring.chips(relevant, perms),
-            "counted": counts(relevant),  # the findings the verdict is based on
+            "counted": counts(relevant),  # the vulnerabilities the verdict is based on
+            "base": counts(base),  # in the shared base image, not counted
             "exposure": risk.exposure(cfg), "name": app["name"], "slug": app["slug"], "version": app["version"], "origin": app.get("origin"),
             "scanned_at": scanned_at or int(time.time()), "source": origin, "verdict": verdict, "reasons": reasons, "permissions": perms,
             "images": results, "errors": errors, "notes": notes,

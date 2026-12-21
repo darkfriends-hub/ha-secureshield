@@ -22,7 +22,9 @@ SCHEMA = 1
 MAX_BYTES = 64 * 1024 * 1024
 STALE_AFTER = 7 * 86400
 REFRESH_EVERY = 6 * 3600
-FIELDS = ("id", "pkg", "version", "fixed", "severity")
+# new fields go to the end: older versions read the first five and ignore the rest
+FIELDS = ("id", "pkg", "version", "fixed", "severity", "epss", "exploited", "base")
+DEFAULTS = {"epss": 0, "exploited": False, "base": False}
 
 
 class CatalogError(RuntimeError):
@@ -74,11 +76,15 @@ def open_envelope(raw, check=verify):
 
 
 def pack(findings):
-    return [[f[k] for k in FIELDS] for f in findings]
+    return [[int(v) if isinstance(v, bool) else v for v in (f.get(k, DEFAULTS.get(k)) for k in FIELDS)] for f in findings]
 
 
 def unpack(rows):
-    return [dict(zip(FIELDS, row), sources=["grype"]) for row in rows]
+    out = []
+    for row in rows:
+        f = dict(DEFAULTS, **dict(zip(FIELDS, row)))
+        out.append(dict(f, exploited=bool(f["exploited"]), base=bool(f["base"]), sources=["grype"]))
+    return out
 
 
 class Catalog:

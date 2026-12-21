@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+- New rating. Before, every official app came out as blocked with a risk of 10 of 10, so the result said nothing. Now the results differ between apps.
+- Each vulnerability counts once per app, no matter how many packages contain it.
+- Vulnerabilities in the shared Home Assistant base image are listed separately. They do not count towards the result, unless attacks are known or their chance within 30 days is at least 10 % (EPSS). The card always says how many were left out.
+- A vulnerability with known attacks (CISA list of known exploited vulnerabilities) counts as critical and comes first. The chance of attacks also raises the risk value.
+- This needs a catalog built from this version on. Until then, results keep showing without base image and attack data.
+
 ## 0.5.0
 - Home Assistant now downloads a finished image from GitHub instead of building it on your device. This makes installing and updating much lighter on small systems.
 - Changed: Grype and Trivy are no longer part of the app, so it cannot scan on your device. The panel hides those settings, and a stored `local_scan: true` has no effect. Results come from the signed central catalog; apps outside it are shown as "Not checked".
