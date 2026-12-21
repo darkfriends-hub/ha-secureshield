@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+- The whole panel now looks and reads like the settings page. The numbers on top are the results of your apps, and a click on one shows only those apps.
+- Each card shows how many vulnerabilities of each severity count under your rules, coloured by what the rules do: pass, warn or block. The reason is written below.
+- Details open on their own page, with the vulnerabilities that count first, links to the public advisories and the permissions of the app. The browser's back button returns to the same place in the list.
+- Results have the same names everywhere: Blocked, Warning, Passed, Check failed and Not checked. "Critical threat" and "Verified secure" are gone, because a passed check does not prove that an app is secure.
+- Fix: the card of an installed app shows only the result of the installed version. Before, it could show the result of its pending update.
+- Questions such as "Install anyway?" and messages appear inside the panel instead of as browser pop-ups. The app type menu, which had no function, is gone.
+
 ## 0.3.1
 - Every line SecureShield writes to the app log now starts with date and time, in Home Assistant's time zone.
 - The log no longer fills up with successful page requests of the open panel. Failed requests, actions, scans and errors are still logged.

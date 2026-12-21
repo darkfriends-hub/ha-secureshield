@@ -2,68 +2,85 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SecureShield</title>
 <style>
-:root{color-scheme:light dark;--bd:#8885;--mut:#888;--bg:#8881;--ok:#2e7d32;--warn:#ed8f00;--bad:#c62828}
-*{box-sizing:border-box}
-body{font:14px system-ui,sans-serif;margin:0;padding:16px;max-width:1200px}
-h1{font-size:20px;margin:0}h2{font-size:15px;margin:26px 0 8px}
-.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.grow{flex:1}.mut{color:var(--mut);font-size:12.5px}
-button,select,input{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:inherit;cursor:pointer}
-button.primary{background:#1976d2;border-color:#1976d2;color:#fff}
-input{flex:1;min-width:220px;cursor:text}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
-.kpi{border:1px solid var(--bd);border-radius:10px;padding:12px 16px}.kpi .l{color:var(--mut);font-size:13px}.kpi .v{font-size:26px;font-weight:700}
-.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}
-.tabs{display:flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
-.tabs button{border:0;border-radius:0;border-right:1px solid var(--bd)}.tabs button:last-child{border-right:0}.tabs button.on{background:var(--bg);font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
-.card{min-width:0;border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
-.head{display:flex;gap:10px;align-items:center}
-.ico{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;flex:none}
-.appico{position:relative;width:42px;height:42px;flex:none}.appico img{width:100%;height:100%;object-fit:contain;border-radius:10px;display:block}
-.appico .st{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;border:2px solid Canvas;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.mini{width:22px;height:22px;object-fit:contain;border-radius:5px;vertical-align:middle;margin-right:8px}
-.type{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
-.name{font-weight:600;font-size:15px}
-.badges{display:flex;gap:6px;flex-wrap:wrap}
-.pill{border-radius:12px;padding:2px 10px;font-size:12px;border:1px solid transparent;color:#fff}
-.chip{border-radius:10px;padding:1px 8px;font-size:11.5px;border:1px solid var(--bd)}
-.chip.critical,.chip.high{border-color:#c62828;color:#c62828}.chip.medium{border-color:#ed8f00;color:#ed8f00}
-.sub{font-size:13px;min-height:2.6em}
-.acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}.acts button{padding:4px 12px}
-table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd)}
-details table{font-size:12px}details{font-size:12.5px;overflow-wrap:anywhere}
-pre{white-space:pre-wrap;font-size:12px}
-.later{opacity:.55}
-[hidden]{display:none!important}
-.gear{display:inline-flex;gap:7px;align-items:center}.gear svg{width:16px;height:16px}
-/* settings page */
-html{scroll-padding-bottom:110px}
-#settings{--sf:#fff;--ln:#dce3ea;--tx:#17232e;--mu:#586674;--ac:#0b74b5;--act:#fff;--tint:#eef5fa;
- --gb:#dff3e4;--gt:#19612b;--ab:#fdebc8;--at:#7a4a00;--rb:#fbdcda;--rt:#9c1c17;max-width:860px;color:var(--tx);line-height:1.45}
-@media (prefers-color-scheme:dark){#settings{--sf:#1b2229;--ln:#36414c;--tx:#e6ebf0;--mu:#a0adb9;--ac:#58b4ea;--act:#06202f;--tint:#22303b;
+:root{color-scheme:light dark;--pg:#f6f8fa;--sf:#fff;--ln:#dce3ea;--tx:#17232e;--mu:#586674;--ac:#0b74b5;--act:#fff;--tint:#eef5fa;--off:#edf0f3;
+ --gb:#dff3e4;--gt:#19612b;--ab:#fdebc8;--at:#7a4a00;--rb:#fbdcda;--rt:#9c1c17}
+@media (prefers-color-scheme:dark){:root{--pg:#12171c;--sf:#1b2229;--ln:#36414c;--tx:#e6ebf0;--mu:#a0adb9;--ac:#58b4ea;--act:#06202f;--tint:#22303b;--off:#29323b;
  --gb:#1d3d27;--gt:#9fe0b0;--ab:#47350f;--at:#f6cf83;--rb:#4c2220;--rt:#ffb4ae}}
-#settings h2{font-size:17px;margin:0}#settings p{margin:0;color:var(--mu);max-width:78ch}
-#settings button:focus-visible,#settings select:focus-visible,#settings input:focus-visible,.lad input:focus-visible+span,.pick input:focus-visible+span{outline:2px solid var(--ac);outline-offset:2px}
-.sethead{display:flex;gap:12px;align-items:center;margin-bottom:22px}.sethead h1{font-size:22px}
-.back{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;flex:none}.back svg{width:20px;height:20px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-padding-bottom:110px;background:var(--pg)}
+body{font:14px/1.45 system-ui,sans-serif;margin:0;padding:16px;max-width:1200px;color:var(--tx)}
+h1{font-size:22px;line-height:1.25;margin:0;overflow-wrap:anywhere}h2{font-size:17px;margin:0}h3{font-size:15.5px;line-height:1.3;margin:0;overflow-wrap:anywhere}p{margin:0;color:var(--mu);max-width:78ch}
+button,select,input{font:inherit;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:inherit;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}button.primary{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:600}
+input{flex:1;min-width:0;cursor:text}a{color:var(--ac)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,.lad input:focus-visible+span,.pick input:focus-visible+span{outline:2px solid var(--ac);outline-offset:2px}
+h1:focus{outline:none}
+.grow{flex:1;min-width:0}.mut{color:var(--mu);font-size:13px}
+.gear{display:inline-flex;gap:7px;align-items:center}.gear svg{width:16px;height:16px}
 .sec{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:20px;margin-bottom:16px}
 .sec>header{margin-bottom:8px}.sec>header p{margin-top:3px}
+.note{border-radius:9px;padding:9px 12px;font-size:13px;background:var(--ab);color:var(--at);margin:0 0 14px}.note.info{background:var(--tint);color:var(--tx)}
+.pass{background:var(--gb);color:var(--gt)}.warn{background:var(--ab);color:var(--at)}.block{background:var(--rb);color:var(--rt)}.off0{background:var(--off);color:var(--mu)}
+/* overview */
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.top .grow{flex:1 1 260px}
+.ico{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;object-fit:contain;flex:none}
+#logo{background:var(--ac);color:var(--act)}.ico.big{width:56px;height:56px}
+.strip{display:flex;gap:3px;margin-bottom:16px}
+.strip button{flex:1 1 0;min-width:0;border:0;border-radius:3px;padding:12px 16px;text-align:left;position:relative;display:flex;flex-direction:column;line-height:1.3}
+.strip button:first-child{border-radius:14px 3px 3px 14px}.strip button:last-child{border-radius:3px 14px 14px 3px}.strip button:only-child{border-radius:14px}
+.strip b{font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}.strip .all{background:var(--sf);box-shadow:inset 0 0 0 1px var(--ln)}
+.strip [aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}.strip [aria-pressed=true] span{font-weight:700}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.tools h2{margin-right:auto}
+.tog{display:flex;gap:8px;align-items:center;cursor:pointer;min-height:40px}.tog input{flex:none;min-height:0;width:18px;height:18px;margin:0;accent-color:var(--ac);cursor:pointer}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
+.seg [aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin-bottom:16px}
+.card{min-width:0;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.head{display:flex;gap:12px;align-items:center}
+.pill{display:inline-block;border-radius:7px;padding:3px 9px;font-size:13px;font-weight:700;white-space:nowrap}
+.cnt{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;text-align:center;font-size:12px}
+.cnt span{padding:6px 2px;border-radius:3px;min-width:0}.cnt span:first-child{border-radius:9px 3px 3px 9px}.cnt span:last-child{border-radius:3px 9px 9px 3px}
+.cnt b{display:block;font-size:17px;line-height:1.25;font-variant-numeric:tabular-nums}
+.why{font-size:13.5px}.why li,.why{overflow-wrap:anywhere}ul.why{margin:0;padding-left:18px}
+.foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:auto}.foot .mut{flex:1 1 110px}
+.item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--ln)}.item:last-child{padding-bottom:0}.item .grow{flex:1 1 200px}.item .ico{width:36px;height:36px;font-size:16px}
+.item .who{display:flex;gap:12px;align-items:center;flex:1 1 260px;min-width:0}
+.scroll{overflow-x:auto;padding:6px 20px}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:10px 12px 10px 0;border-top:1px solid var(--ln);white-space:nowrap}
+tr:first-child th{border-top:0;font-size:13px;color:var(--mu);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:18px}td .ico{width:28px;height:28px;font-size:13px;border-radius:7px}
+td .who{display:flex;gap:10px;align-items:center}.link{min-height:0;border:0;background:none;padding:0;font-weight:600;color:inherit;text-align:left}.link:hover{color:var(--ac);text-decoration:underline}td button:not(.link){min-height:34px;padding:3px 12px}
+.look{display:flex;gap:8px;margin-top:12px}.look button{flex:none}
+.empty{padding:28px 20px;text-align:center}.empty p{margin:0 auto}
+summary{cursor:pointer;font-weight:600;font-size:17px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin:12px 0 0;color:var(--mu);max-height:360px;overflow-y:auto}
+.toast{position:fixed;left:16px;bottom:16px;max-width:min(560px,calc(100vw - 32px));background:var(--sf);border:1px solid var(--ac);border-radius:12px;padding:10px 10px 10px 16px;box-shadow:0 6px 24px #0003;display:flex;gap:12px;align-items:center;z-index:2;overflow-wrap:anywhere}
+.toast.err{border-color:var(--rt)}.toast.err span{color:var(--rt)}.toast button{min-height:32px;padding:2px 10px;flex:none}
+dialog{border:1px solid var(--ln);border-radius:14px;background:var(--sf);color:var(--tx);padding:20px;max-width:min(440px,calc(100vw - 32px))}dialog::backdrop{background:#0008}dialog p{margin:8px 0 18px}dialog div{display:flex;gap:10px;justify-content:flex-end}
+/* one app */
+#app{max-width:860px}#app .cnt{margin:14px 0}#app .cnt span{padding:11px 2px;font-size:13px}#app .cnt b{font-size:22px}
+.vul{list-style:none;margin:0;padding:0}.vul li{display:grid;grid-template-columns:78px 1fr minmax(0,1fr);gap:4px 14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--ln)}.vul li>*{min-width:0;overflow-wrap:anywhere}
+.vul .pill{justify-self:start;font-size:12.5px;padding:2px 8px}.vul .pl{grid-template-columns:78px 1fr}.vul small{display:block;color:var(--mu);font-size:13px}.more{margin-top:12px}
+dl{display:grid;grid-template-columns:112px 1fr;gap:10px 16px;margin:12px 0 0}dt{font-weight:600;font-size:13.5px}dd{margin:0;overflow-wrap:anywhere;min-width:0}
+@media (max-width:640px){body{padding:12px}.sec{padding:16px}.top .grow{flex-basis:calc(100% - 60px)}.top>button{flex:1}
+ .strip{display:grid;grid-template-columns:repeat(6,1fr)}.strip button{grid-column:span 2;padding:10px 12px;border-radius:3px!important}.strip .all{grid-column:1/-1;flex-direction:row;gap:10px;align-items:baseline;border-radius:14px 14px 3px 3px!important}
+ .strip.k3 button:last-child{border-radius:3px 3px 14px 3px!important}.strip b{font-size:22px}.strip.k4 button:not(.all),.strip.k5 button:nth-child(n+5){grid-column:span 3}
+ .tools h2{flex-basis:100%}.tools select{flex:1}.scroll{padding:6px 16px}.vul li{grid-template-columns:78px 1fr}.vul .fx{grid-column:2}dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}.item .acts{flex:1 0 100%;display:flex}.item .acts button{flex:1}}
+.item .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* settings page */
+#settings{max-width:860px}
+.sethead{display:flex;gap:12px;align-items:center;margin-bottom:22px}.sethead h1{font-size:22px}
+.back{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;flex:none}.back svg{width:20px;height:20px}
 .row{display:flex;gap:20px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--ln)}
 .row:last-child{padding-bottom:0}.row>div:first-child{min-width:0}.row label,.row .lb{font-weight:600;font-size:14.5px}
 .row p{font-size:13px}.row.off,.pick.off{opacity:.5}
-#settings select,#settings input[type=password]{background:var(--sf);border-color:var(--ln);min-height:40px;color:inherit}
 #settings input[type=password]{flex:1 1 200px;min-width:0;width:100%}
 .tok{display:flex;gap:8px;flex:0 1 330px;min-width:0}.tok button{flex:none;border-color:var(--ln)}
-.sw{appearance:none;-webkit-appearance:none;flex:none!important;min-width:0!important;width:46px;height:26px;padding:0!important;margin:0;border-radius:13px!important;border:0!important;background:#8695a3!important;position:relative;cursor:pointer!important;transition:background .15s}
+.sw{min-height:0;appearance:none;-webkit-appearance:none;flex:none!important;min-width:0!important;width:46px;height:26px;padding:0!important;margin:0;border-radius:13px!important;border:0!important;background:#8695a3!important;position:relative;cursor:pointer!important;transition:background .15s}
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
 .sw:checked{background:var(--ac)!important}.sw:checked::after{transform:translateX(20px)}.sw:disabled{cursor:default!important}
-.note{border-radius:9px;padding:9px 12px;font-size:13px;background:var(--ab);color:var(--at);margin:0 0 14px}.note.info{background:var(--tint);color:var(--tx)}
 /* the severity ladder: both thresholds and their effect share the same columns */
 .lad{display:grid;grid-template-columns:112px repeat(5,1fr);gap:6px 4px;align-items:center;margin:16px 0 12px}
 .lad .h{text-align:center;font-size:13px;font-weight:600}.lad .rl{font-size:13.5px;font-weight:600}
 .lad .o{text-align:center;padding:13px 2px;font-weight:700;font-size:14px;transition:background .15s,color .15s}
 .lad .o.f{border-radius:10px 0 0 10px}.lad .o.l{border-radius:0 10px 10px 0}.lad .outs{display:contents}
-.o.pass{background:var(--gb);color:var(--gt)}.o.warn{background:var(--ab);color:var(--at)}.o.block{background:var(--rb);color:var(--rt)}
 .lad .n{text-align:center;font-size:12.5px;color:var(--mu)}
 .lad .set{display:contents}.lad .set label{display:block;cursor:pointer;position:relative}
 .lad input,.pick input{position:absolute;opacity:0;width:1px;height:1px;min-width:0;padding:0;flex:none}
@@ -71,38 +88,42 @@ html{scroll-padding-bottom:110px}
 .lad input:checked+span{border-color:var(--ac);background:var(--ac);color:var(--act);font-weight:600}
 .perm fieldset{border:0;border-top:1px solid var(--ln);margin:0;padding:12px 0;display:grid;grid-template-columns:112px 1fr 1fr;gap:0 16px}.perm fieldset:last-child{padding-bottom:0}
 .perm .g{grid-row:1/span 9;font-size:13.5px;font-weight:600;padding-top:7px}.perm label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer;font-size:14px}
-.perm input{flex:none;min-width:0;width:18px;height:18px;margin:1px 0 0;accent-color:var(--ac);cursor:pointer}
+.perm input{flex:none;min-height:0;width:18px;height:18px;margin:1px 0 0;accent-color:var(--ac);cursor:pointer}
 .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 16px;border:0;padding:0}.pick label{cursor:pointer;position:relative;display:grid}
 .pick span{border:1px solid var(--ln);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--mu)}.pick b{display:block;color:var(--tx);font-size:15px}
 .pick input:checked+span{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac);background:var(--tint)}.pick em{display:block;font-style:normal;color:var(--rt)}
 .save{position:sticky;bottom:12px;background:var(--sf);border:1px solid var(--ac);border-radius:14px;padding:12px 14px 12px 20px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px #0003}
-.save.err{border-color:var(--rt)}.save.err #smsg{color:var(--rt)}.save button{min-height:40px}.save .primary,#settings .primary{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:600}
+.save.err{border-color:var(--rt)}.save.err #smsg{color:var(--rt)}.save button{min-height:40px}
 #smsg{flex:1;min-width:0;overflow-wrap:anywhere}
-@media (max-width:640px){.sec{padding:16px}.perm fieldset{grid-template-columns:1fr}.perm .g{grid-row:auto;padding:0}.pick{grid-template-columns:1fr}.lad{grid-template-columns:repeat(5,1fr);gap:6px 3px}.lad .rl{grid-column:1/-1;margin-top:8px}.lad .rl.e{display:none}
+@media (max-width:640px){.perm fieldset{grid-template-columns:1fr}.perm .g{grid-row:auto;padding:0}.pick{grid-template-columns:1fr}.lad{grid-template-columns:repeat(5,1fr);gap:6px 3px}.lad .rl{grid-column:1/-1;margin-top:8px}.lad .rl.e{display:none}
  .lad .rl.y{margin:0;font-weight:400;color:var(--mu);font-size:12.5px}.lad .h,.lad .set span{font-size:12px}.lad .o{font-size:13px}.row{gap:14px}.row.wrap{flex-direction:column;align-items:stretch;gap:8px}.tok{flex:none}.save{flex-wrap:wrap;padding:12px 14px}#smsg{flex-basis:100%}.save button{flex:1}}
 @media (prefers-reduced-motion:reduce){#settings *{transition:none!important}}
 </style></head><body>
 <main id="home">
-<div class="top"><div class="ico" id="logo" style="background:#1976d2">&#128737;</div>
- <div class="grow"><h1>SecureShield</h1><div class="mut" id="sub"></div></div>
- <button id="cat">Update catalog</button><button class="primary" id="all">Scan all apps</button>
+<div class="top"><div class="ico" id="logo">&#128737;</div>
+ <div class="grow"><h1>SecureShield</h1><div class="mut" id="sub">Loading your apps…</div></div>
+ <button id="cat" hidden>Update catalog</button><button id="all" hidden>Scan all apps</button>
  <button class="gear" id="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Scan settings</button></div>
-<div class="kpis" id="kpis"></div>
-<div class="bar">
- <div class="tabs" id="tabs"></div><span class="grow"></span>
- <select id="sort"><option value="sev">Sort: Severity (high to low)</option><option value="name">Sort: Name</option><option value="exp">Sort: Exposure</option></select>
- <select id="type" disabled title="Integrations and dashboard cards are not scanned yet"><option>Type: Apps</option></select>
- <div class="tabs" id="view"><button data-v="cards" class="on">Cards</button><button data-v="table">Table</button></div>
+<div class="note" id="warnbar" hidden></div>
+<div class="strip" id="strip" role="group" aria-label="Filter apps by result"></div>
+<section class="sec" id="pendsec" hidden><header><h2>Pending updates</h2><p>Install them here, so only a checked version gets onto your system.</p></header><div id="pending"></div></section>
+<div class="tools"><h2 id="listtitle">Apps</h2>
+ <label class="tog" id="exptog"><input type="checkbox" id="exp"><span id="expl"></span></label>
+ <select id="sort" aria-label="Sort by"><option value="sev">Highest risk first</option><option value="name">Name</option><option value="exp">Most exposed first</option></select>
+ <div class="seg" id="view" role="group" aria-label="View"><button data-v="cards" aria-pressed="true">Cards</button><button data-v="table" aria-pressed="false">Table</button></div>
 </div>
-<div class="mut" id="msg"></div>
 <div id="list"></div>
-
-<h2>Pending app updates</h2><div id="pending"></div>
-<h2>Check one app before installing</h2>
-<div class="bar"><input id="url" placeholder="https://github.com/owner/repo"><button id="scan">Look up</button></div>
-<div class="bar" id="choose"></div>
-<h2>Log</h2><pre id="log" class="mut"></pre>
+<section class="sec"><header><h2>Check an app before you install it</h2><p>Paste the GitHub address of its repository.</p></header>
+<form class="look" id="look"><input id="url" type="url" required aria-label="Repository address" placeholder="https://github.com/owner/repo"><button id="scan">Look up</button></form>
+<div id="choose"></div></section>
+<details class="sec"><summary>Activity</summary><pre id="log"></pre></details>
 </main>
+<main id="app" hidden>
+<div class="sethead"><button class="back" id="appback" aria-label="Back to apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="appico"></div><div class="grow"><h1 id="apptitle" tabindex="-1"></h1><div class="mut" id="appsub"></div></div></div>
+<div id="appbody"></div>
+</main>
+<div class="toast" id="toast" hidden><span id="msg" role="status"></span><button id="toastx">Close</button></div>
+<dialog id="ask" aria-labelledby="askt"><h2 id="askt"></h2><p id="askp"></p><div><button id="askno">Cancel</button><button class="primary" id="askyes"></button></div></dialog>
 <main id="settings" hidden>
 <div class="sethead"><button class="back" id="back" aria-label="Back to apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="settitle" tabindex="-1">Scan settings</h1></div>
 
@@ -156,89 +177,122 @@ const $=id=>document.getElementById(id);
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 async function api(p,body){const r=await fetch(p,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);
  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
-const col=sc=>sc==null?'#888':'hsl('+Math.round(120*(1-sc/100))+',62%,40%)';
-const EXP={high:['High exposure','#c62828'],medium:['Medium exposure','#ed8f00'],low:['Low exposure','#2e7d32']};
-const expRank={high:0,medium:1,low:2};
 {const i=el('img','ico');i.alt='';i.onload=()=>$('logo').replaceWith(i);i.src='api/icon?slug=self'}  // the symbol stays if there is no icon
 let S=null,raw='',tab='all',view='cards';
-const openDetails=new Set();  // slugs whose details are open; survives the periodic re-render
-const sevRank=r=>{const k=status(r);return r&&r.score!=null?r.score:k=='bad'?100:k=='failed'?-1:-2};
+const SEV=['low','medium','high','critical'],NAME={low:'Low',medium:'Medium',high:'High',critical:'Critical'},DOWN=[...SEV].reverse();
+// results: css = the colour the settings page uses for the same outcome
+const RES={bad:['Blocked','block'],warn:['Warning','warn'],ok:['Passed','pass'],failed:['Check failed','off0'],none:['Not checked','off0']};
+const EXP={high:'Reachable from your network',medium:'Reachable through Home Assistant only',low:'Not reachable from outside'},EXPS={high:'Network',medium:'Home Assistant',low:'None'},expRank={high:0,medium:1,low:2};
+let toastT;
+function say(text,err){clearTimeout(toastT);$('msg').textContent=text;$('toast').hidden=false;$('toast').classList.toggle('err',!!err);if(!err)toastT=setTimeout(()=>$('toast').hidden=true,7000)}
+$('toastx').onclick=()=>$('toast').hidden=true;
+const oops=e=>say(e.message,true);
+function ask(title,text,yes){const d=$('ask');$('askt').textContent=title;$('askp').textContent=text;$('askyes').textContent=yes;
+ return new Promise(done=>{const end=v=>{d.onclose=null;if(d.open)d.close();done(v)};$('askyes').onclick=()=>end(true);$('askno').onclick=()=>end(false);d.onclose=()=>end(false);d.showModal();$('askno').focus()})}
+const when=t=>new Date(t*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
 const score10=s=>(s/10).toFixed(1).replace(/\.0$/,'');
+const plural=(n,w)=>n+' '+w+(n==1?'':'s');
+const upper=t=>t.charAt(0).toUpperCase()+t.slice(1);
 // an image no scanner could read: the scan failed, so there is no score (results stored before 0.1.9 still carry one)
 const failed=r=>!!r&&r.images.some(i=>!i.scanners.length);
 function status(r){if(failed(r)&&r.verdict!='blocked')return 'failed';if(!r||(r.score==null&&!failed(r)))return 'none';return r.verdict=='blocked'?'bad':r.verdict=='warn'?'warn':'ok'}
-function label(r){const k=status(r);return k=='bad'?'Critical threat':k=='warn'?'Risks found':k=='ok'?'Passed':k=='failed'?'Scan failed':'Not checked'}
-const tint=r=>r&&r.score==null&&status(r)=='bad'?'#c62828':col(r&&r.score);
-function iconImg(a,cls){const i=el('img',cls);i.alt='';i.src='api/icon?slug='+encodeURIComponent(a.slug)+'&v='+encodeURIComponent(a.version||'');return i}
-function appIcon(x){const r=x.r,k=status(r),sym=k=='bad'||k=='warn'?'!':k=='ok'?'✓':k=='failed'?'✕':'?';
- const tile=()=>{const t=el('div','ico',sym);t.style.background=tint(r);return t};
- if(!x.icon)return tile();
- const w=el('div','appico'),i=iconImg(x.icon),s=el('span','st',sym);s.style.background=tint(r);
- i.onerror=()=>w.replaceWith(tile());w.append(i,s);return w}
-function miniIcon(a){const i=iconImg(a,'mini');i.onerror=()=>i.remove();return i}
-function details(r){const d=document.createElement('details');d.open=openDetails.has(r.slug);
- d.ontoggle=()=>{if(d.isConnected)d.open?openDetails.add(r.slug):openDetails.delete(r.slug)};d.appendChild(el('summary','mut','View details'));
- if(r.reasons.length)d.appendChild(el('div','',r.reasons.join('; ')));
- if(r.permissions.length){const t=el('table');r.permissions.forEach(p=>{const tr=el('tr');tr.append(el('td','',p.severity),el('td','',p.title));t.appendChild(tr)});d.appendChild(el('div','mut','Permissions'));d.appendChild(t)}
- r.images.forEach(i=>{d.appendChild(el('div','mut',i.image+' ('+i.arch+(i.digest?', '+i.digest:'')+') — '+Object.entries(i.counts).map(e=>e[1]+' '+e[0]).join(', ')+' via '+i.scanners.join('+')));
-  const t=el('table');i.findings.filter(f=>f.severity=='critical'||f.severity=='high').slice(0,25).forEach(f=>{const tr=el('tr');
-   tr.append(el('td','',f.severity),el('td','',f.id),el('td','',f.pkg+' '+f.version),el('td','',f.fixed?'fix: '+f.fixed:'no fix'),el('td','',f.sources.join('+')));t.appendChild(tr)});d.appendChild(t)});
- r.errors.concat(r.notes).forEach(n=>d.appendChild(el('div','mut',n)));return d}
-function rows(){const latest={};Object.values(S.results).forEach(r=>{if(!latest[r.slug]||latest[r.slug].scanned_at<r.scanned_at)latest[r.slug]=r});
- const out=S.installed.map(a=>({slug:a.slug,name:a.name,version:a.version,icon:a.icon?a:null,r:latest[a.slug]}));
- Object.values(latest).forEach(r=>{if(!S.installed.some(a=>a.slug==r.slug))out.push({slug:r.slug,name:r.name,version:r.version,r})});return out}
-function scanOne(x){api('api/scan_installed',{slug:x.slug}).then(()=>$('msg').textContent='Scan started: '+x.name).catch(e=>$('msg').textContent=e.message)}
-function scanButton(x){const busy=S.busy.some(q=>q.startsWith(x.slug+'@')),b=el('button','',busy?'Scanning…':x.r?'Scan again':'Scan');b.disabled=busy;b.onclick=()=>scanOne(x);return b}
-function card(x){const r=x.r,c=el('div','card');const h=el('div','head');
- const t=el('div','grow');t.append(el('div','type','App'),el('div','name',x.name),el('div','mut','v'+(r?r.version:x.version)));h.append(appIcon(x),t);c.appendChild(h);
- const b=el('div','badges');
- const sp=el('span','pill',r&&r.score!=null?score10(r.score)+' / 10 • '+label(r):label(r));sp.style.background=tint(r);b.appendChild(sp);
- if(r&&r.exposure){const e=EXP[r.exposure];const ep=el('span','pill',e[0]);ep.style.background=e[1];b.appendChild(ep)}c.appendChild(b);
- c.appendChild(el('div','sub',failed(r)?'The scan failed, so vulnerabilities are unknown. '+(r.errors[0]||'').slice(0,200):r?(r.summary&&r.summary[0]?r.summary[0]:(r.reasons[0]||'')):S.options.local_scan?'This app has not been scanned yet.':'Not in the catalog, so vulnerabilities are unknown.'));
- if(r&&r.chips&&r.chips.length){c.appendChild(el('div','mut','Security findings'));const ch=el('div','badges');r.chips.forEach(f=>ch.appendChild(el('span','chip '+f.severity,f.text)));c.appendChild(ch)}
- if(r&&r.summary&&r.summary.length>1)r.summary.slice(1,3).forEach(s=>c.appendChild(el('div','mut',s)));
- if(r)c.appendChild(el('div','mut',(r.source=='catalog'?'Catalog result from ':'Scanned here ')+new Date(r.scanned_at*1000).toLocaleString()));
- if(S.options.local_scan){const a=el('div','acts');a.appendChild(scanButton(x));c.appendChild(a)}
- if(r)c.appendChild(details(r));return c}
-function table(list){const t=el('table');const hd=el('tr');['App','Version','Score','Status','Exposure','Top finding',''].forEach(h=>hd.appendChild(el('th','',h)));t.appendChild(hd);
- list.forEach(x=>{const r=x.r,tr=el('tr'),nm=el('td');if(x.icon)nm.append(miniIcon(x.icon));nm.append(x.name);const sc=el('td','',r&&r.score!=null?score10(r.score)+' / 10':'–');sc.style.color=col(r&&r.score);sc.style.fontWeight='700';
-  tr.append(nm,el('td','',(r?r.version:x.version)),sc,el('td','',label(r)),el('td','',r&&r.exposure?EXP[r.exposure][0]:'–'),el('td','',r&&r.chips&&r.chips[0]?r.chips[0].text:''));
-  const ac=el('td');if(S.options.local_scan)ac.appendChild(scanButton(x));tr.appendChild(ac);t.appendChild(tr)});return t}
-function catalogText(){const c=S.catalog;if(!c)return ' · catalog off';const when=c.generated_at?' · catalog from '+new Date(c.generated_at*1000).toLocaleString()+(c.stale?' (outdated)':''):' · no catalog yet';return when+(c.error?' · catalog update failed: '+c.error:'')}
-function render(){
+const sevRank=r=>{const k=status(r);return {bad:3000,warn:2000,ok:1000,failed:500,none:0}[k]+(r&&r.score||0)};
+const pill=r=>{const [t,c]=RES[status(r)];return el('span','pill '+c,t)};
+const counted=(r,f)=>!!f.fixed||!r.options.fixable_only;
+// what a severity leads to under the rules this result was judged with
+function effect(r,s){const at=t=>t!='none'&&SEV.indexOf(s)>=SEV.indexOf(t);return at(r.options.block_severity)?'block':at(r.options.warn_severity)?'warn':'pass'}
+function counts(r){if(r.counted)return r.counted;const n={};r.images.flatMap(i=>i.findings).filter(f=>counted(r,f)).forEach(f=>n[f.severity]=(n[f.severity]||0)+1);return n}
+function countBar(r){const n=counts(r),b=el('div','cnt');DOWN.forEach(s=>{const c=el('span',n[s]?effect(r,s):'off0');c.append(el('b','',n[s]||0),NAME[s]);b.append(c)});return b}
+function icon(a,name,r,big){const cls='ico'+(big?' big':''),tile=()=>el('div',cls+' '+RES[status(r)][1],(name||'?').charAt(0).toUpperCase());if(!a)return tile();
+ const i=el('img',cls);i.alt='';i.src='api/icon?slug='+encodeURIComponent(a.slug)+'&v='+encodeURIComponent(a.version||'');i.onerror=()=>i.replaceWith(tile());return i}
+// installed apps with the result of exactly the installed version, then apps that were only looked up
+function rows(){const out=S.installed.map(a=>({slug:a.slug,name:a.name,version:a.version,installed:true,icon:a.icon?a:null,r:S.results[a.slug+'@'+a.version]})),latest={};
+ Object.values(S.results).forEach(r=>{if(!S.installed.some(a=>a.slug==r.slug)&&(!latest[r.slug]||latest[r.slug].scanned_at<r.scanned_at))latest[r.slug]=r});
+ Object.values(latest).forEach(r=>out.push({slug:r.slug,name:r.name,version:r.version,r}));return out}
+const go=(slug,version)=>location.hash='app/'+encodeURIComponent(slug+'@'+version);
+const busy=x=>S.busy.includes(x.slug+'@'+x.version);
+function scanButton(x){const b=el('button','',busy(x)?'Scanning…':x.r?'Scan again':'Scan');b.disabled=busy(x);b.onclick=()=>api('api/scan_installed',{slug:x.slug}).then(()=>{say('Scanning '+x.name+'. This can take several minutes.');refresh()}).catch(oops);return b}
+function why(r){if(failed(r))return 'The check failed, so vulnerabilities are unknown. '+(r.errors[0]||'').slice(0,200);if(!r)return S.options.local_scan?'Not scanned yet.':'Not in the catalog, so vulnerabilities are unknown.';
+ return r.reasons.length?r.reasons.map(upper).join('. ')+'.':'Nothing found that your rules warn about or block.'}
+const hasCounts=r=>r&&r.images.length&&!failed(r);
+function card(x){const r=x.r,c=el('article','card'),h=el('div','head'),t=el('div','grow');
+ t.append(el('h3','',x.name),el('div','mut','Version '+x.version+(x.installed?'':', not installed')));h.append(icon(x.icon,x.name,r),t,pill(r));c.append(h);
+ if(hasCounts(r))c.append(countBar(r));c.append(el('div','why',why(r)));
+ const f=el('div','foot');f.append(el('span','mut',r&&r.score!=null?'Risk '+score10(r.score)+' of 10':''));
+ if(S.options.local_scan&&x.installed)f.append(scanButton(x));
+ if(r){const b=el('button','','View details');b.setAttribute('aria-label','View details of '+x.name);b.onclick=()=>go(x.slug,x.version);f.append(b)}
+ if(f.childElementCount>1)c.append(f);return c}
+function table(list){const w=el('div','sec scroll'),t=el('table'),hd=el('tr');['App','Version','Result','Risk',...DOWN.map(s=>NAME[s]),'Exposure'].forEach((h,i)=>{const e=el('th',i>2&&i<8?'n':'',h);e.scope='col';hd.append(e)});if(S.options.local_scan)hd.append(el('th'));t.append(hd);
+ list.forEach(x=>{const r=x.r,tr=el('tr'),nm=el('td'),who=el('div','who'),res=el('td'),n=hasCounts(r)?counts(r):null,cell=(v,c)=>el('td',c||'',v);
+  if(r){const b=el('button','link',x.name);b.onclick=()=>go(x.slug,x.version);who.append(icon(x.icon,x.name,r),b)}else who.append(icon(x.icon,x.name,r),el('b','',x.name));nm.append(who);res.append(pill(r));
+  tr.append(nm,cell(x.version),res,cell(r&&r.score!=null?score10(r.score):'–','n'),...DOWN.map(s=>cell(n?String(n[s]||0):'–','n')),cell(r&&r.exposure?EXPS[r.exposure]:'–'));
+  if(S.options.local_scan){const a=el('td');if(x.installed)a.append(scanButton(x));tr.append(a)}t.append(tr)});w.append(t);return w}
+function pendingRow(p){const r=S.results[p.key],row=el('div','item'),who=el('div','who'),t=el('div','grow'),a=el('div','acts');
+ t.append(el('h3','',p.name),el('div','mut',p.installed+' to '+p.latest));who.append(icon(S.installed.find(x=>x.slug==p.slug&&x.icon),p.name,r),t);
+ a.append(S.busy.includes(p.key)?el('span','pill off0','Scanning…'):pill(r));
+ if(r){const b=el('button','','View details');b.setAttribute('aria-label','View details of the update of '+p.name);b.onclick=()=>go(p.slug,p.latest);a.append(b)}
+ if(S.options.local_scan){const b=el('button','',r?'Scan again':'Scan');b.disabled=S.busy.includes(p.key);b.onclick=()=>api('api/rescan',{slug:p.slug}).then(()=>{say('Scanning the update of '+p.name+'.');refresh()}).catch(oops);a.append(b)}
+ if((r&&r.verdict=='approved')||S.overrides[p.key]){const b=el('button','primary','Install');b.onclick=()=>inst(p,false);a.append(b)}
+ else if(r){const b=el('button','','Install anyway');b.onclick=async()=>{if(await ask('Install '+p.name+' '+p.latest+' anyway?',why(r)+' This version stays allowed afterwards.','Install anyway'))inst(p,true)};a.append(b)}
+ row.append(who,a);return row}
+function head(){const c=S.catalog,parts=[];parts.push(!c?'Catalog off':c.generated_at?'Catalog from '+when(c.generated_at):'No catalog downloaded yet');parts.push(S.pending.length?plural(S.pending.length,'pending update'):'no pending updates');
+ $('sub').textContent=parts.join(', ')+'.';const w=!c?(S.options.local_scan?'':'The catalog and scans on this device are both off, so no app can be checked.'):(c.stale?'The catalog is outdated and approves no updates. ':'')+(c.error?'The last catalog update failed: '+c.error:'');
+ $('warnbar').textContent=w;$('warnbar').hidden=!w}
+function render(){if(!S)return;head();
  $('all').hidden=!S.options.local_scan;$('cat').hidden=!S.catalog;
- const all=rows(),sc=all.filter(x=>x.r&&x.r.score!=null),n=k=>all.filter(x=>status(x.r)==k).length;
- const K=$('kpis');K.replaceChildren();
- [['Total inspected',sc.length+' / '+all.length+' apps',''],['Critical threats',n('bad'),'#c62828'],['Potential risks',n('warn'),'#ed8f00'],['Verified secure',n('ok'),'#2e7d32']].forEach(([l,v,c])=>{const d=el('div','kpi');d.append(el('div','l',l),el('div','v',String(v)));if(c)d.lastChild.style.color=c;K.appendChild(d)});
- const last=Math.max(0,...all.map(x=>x.r?x.r.scanned_at:0));$('sub').textContent='App security audit · '+all.length+' apps'+catalogText()+(S.options.local_scan?' · local scans on ('+S.options.scanner+')':'')+(last?' · last scan '+new Date(last*1000).toLocaleString():'')+' · integrations and dashboard cards: later';
- const filters={all:['All apps',()=>true],threat:['Threats found',x=>status(x.r)=='bad'],exp:['Exposure warning',x=>x.r&&x.r.exposure=='high'],ok:['Passed',x=>status(x.r)=='ok'],failed:['Scan failed',x=>status(x.r)=='failed'],none:['Not checked',x=>status(x.r)=='none']};
- const T=$('tabs');T.replaceChildren();Object.entries(filters).forEach(([k,[l,f]])=>{const b=el('button',k==tab?'on':'',l+' ('+all.filter(f).length+')');b.onclick=()=>{tab=k;render()};T.appendChild(b)});
- let list=all.filter(filters[tab][1]);const so=$('sort').value;
- list.sort((a,b)=>so=='name'?a.name.localeCompare(b.name):so=='exp'?(expRank[a.r&&a.r.exposure]??3)-(expRank[b.r&&b.r.exposure]??3):sevRank(b.r)-sevRank(a.r));
- const L=$('list');L.replaceChildren();
- if(view=='table')L.appendChild(table(list));else{const g=el('div','grid');list.forEach(x=>g.appendChild(card(x)));L.appendChild(g)}
- const P=$('pending');P.replaceChildren();if(!S.pending.length)P.appendChild(el('div','mut','No pending app updates.'));
- S.pending.forEach(p=>{const r=S.results[p.key],row=el('div','bar'),ia=S.installed.find(a=>a.slug==p.slug&&a.icon);if(ia)row.append(miniIcon(ia));row.append(el('b','',p.name),el('span','mut',p.installed+' → '+p.latest),el('span','grow'),el('span','mut',r?label(r)+(r.score!=null?' ('+score10(r.score)+'/10)':''):(S.busy.includes(p.key)?'scanning…':'not checked')));
-  if(S.options.local_scan){const sc=el('button','','Scan again');sc.onclick=()=>api('api/rescan',{slug:p.slug}).catch(e=>$('msg').textContent=e.message);row.appendChild(sc)}
-  if((r&&r.verdict=='approved')||S.overrides[p.key]){const b=el('button','','Install');b.onclick=()=>inst(p,false);row.appendChild(b)}
-  else if(r){const b=el('button','','Install anyway');b.onclick=()=>{if(confirm('Install '+p.name+' '+p.latest+' despite the '+r.verdict+' verdict?'))inst(p,true)};row.appendChild(b)}
-  P.appendChild(row)});
- $('log').textContent=S.log.join('\n')}
-async function inst(p,override){try{await api('api/install',{slug:p.slug,version:p.latest,override});$('msg').textContent='Installing '+p.name+'…'}catch(e){$('msg').textContent=e.message}}
+ const all=rows(),n=k=>all.filter(x=>status(x.r)==k).length;
+ const parts=[['all','Apps','all',all.length],...['bad','warn','ok','failed','none'].filter(k=>k!='failed'||n(k)).map(k=>[k,k=='warn'?'Warnings':RES[k][0],RES[k][1],n(k)])];
+ if(!parts.some(p=>p[0]==tab))tab='all';
+ const T=$('strip'),had=T.contains(document.activeElement);T.className='strip k'+(parts.length-1);
+ T.replaceChildren(...parts.map(([k,l,c,v])=>{const b=el('button',k=='all'?c:v?c:'off0');b.append(el('b','',v),el('span','',l));b.setAttribute('aria-pressed',k==tab);b.onclick=()=>{tab=k;render()};return b}));
+ if(had)T.querySelector('[aria-pressed=true]').focus();
+ const wide=all.filter(x=>x.r&&x.r.exposure=='high').length;$('exptog').hidden=!wide;if(!wide)$('exp').checked=false;$('expl').textContent='Only apps open to your network ('+wide+')';
+ const list=all.filter(x=>(tab=='all'||status(x.r)==tab)&&(!$('exp').checked||x.r&&x.r.exposure=='high')),so=$('sort').value;
+ list.sort((a,b)=>(so=='name'?0:so=='exp'?(expRank[a.r&&a.r.exposure]??3)-(expRank[b.r&&b.r.exposure]??3):sevRank(b.r)-sevRank(a.r))||a.name.localeCompare(b.name));
+ $('listtitle').textContent=tab=='all'?'Apps':parts.find(p=>p[0]==tab)[1];
+ const L=$('list');if(!list.length){const e=el('div','sec empty');e.append(el('p','',all.length?'No app matches this filter.':'Home Assistant did not return any apps. The reason is in the app log.'));L.replaceChildren(e)}
+ else if(view=='table')L.replaceChildren(table(list));else{const g=el('div','grid');g.append(...list.map(card));L.replaceChildren(g)}
+ $('pendsec').hidden=!S.pending.length;$('pending').replaceChildren(...S.pending.map(pendingRow));
+ $('log').textContent=S.log.length?S.log.join('\n'):'Nothing has happened since the app started.'}
+// details of one app version, at #app/<slug>@<version>
+let shownApp='',openLists=new Set();
+const advisory=id=>/^CVE-\d{4}-\d+$/.test(id)?'https://nvd.nist.gov/vuln/detail/'+id:/^GHSA(-[a-z0-9]{4}){3}$/.test(id)?'https://github.com/advisories/'+id:null;
+function vulRow(r,f){const li=el('li'),id=el('div'),u=advisory(f.id),use=counted(r,f);
+ if(u){const a=el('a','',f.id);a.href=u;a.target='_blank';a.rel='noopener noreferrer';id.append(a)}else id.append(f.id);id.append(el('small','',f.pkg+' '+f.version));
+ li.append(el('span','pill '+(use&&SEV.includes(f.severity)?effect(r,f.severity):'off0'),NAME[f.severity]||upper(f.severity)),id,el('div','fx',f.fixed?'Fixed in '+f.fixed:use?'No fix yet':'No fix yet, not counted'));return li}
+function section(title,text){const s=el('section','sec'),h=el('header');h.append(el('h2','',title));if(text)h.append(el('p','',text));s.append(h);return s}
+function appPage(key){const r=S.results[key],a=S.installed.find(x=>r&&x.slug==r.slug),state=JSON.stringify([key,r,a,[...openLists]]);if(state==shownApp)return;shownApp=state;const B=$('appbody');B.replaceChildren();$('appico').replaceChildren();
+ if(!r){$('apptitle').textContent='No result';$('appsub').textContent='';const s=section('There is no result for this version','It may have been replaced by a newer check. Go back to see the current results.');B.append(s);return}
+ $('apptitle').textContent=r.name;$('appsub').textContent='Version '+r.version+(!a?', not installed':a.version==r.version?', installed':', update for '+a.version);$('appico').append(icon(a&&a.icon?a:null,r.name,r,true));
+ const top=el('section','sec'),h=el('div','head');h.append(pill(r),el('span','mut',r.score!=null?'Risk '+score10(r.score)+' of 10':''));top.append(h);
+ if(hasCounts(r))top.append(countBar(r));
+ if(r.reasons.length&&!failed(r)){const u=el('ul','why');r.reasons.forEach(x=>u.append(el('li','',upper(x))));top.append(u)}else top.append(el('div','why',why(r)));B.append(top);
+ const F=r.images.flatMap(i=>i.findings.map(f=>({...f,arch:i.arch}))).sort((x,y)=>counted(r,y)-counted(r,x)||SEV.indexOf(y.severity)-SEV.indexOf(x.severity));
+ if(hasCounts(r)){const cut=r.images.reduce((n,i)=>n+(i.truncated||0),0),s=section('Vulnerabilities',!F.length?'None known in this version.':r.options.fixable_only?'Only vulnerabilities with a fix count, as set in your rules. They come first.':'');
+  if(F.length){const u=el('ul','vul'),open=openLists.has(key);u.append(...F.slice(0,open?F.length:15).map(f=>vulRow(r,f)));s.append(u);
+   if(F.length>15&&!open){const b=el('button','more','Show all '+F.length);b.onclick=()=>{openLists.add(key);appPage(key);const n=$('appbody').querySelectorAll('.vul li')[15];n.tabIndex=-1;n.focus({preventScroll:true})};s.append(b)}
+   if(cut&&(open||F.length<=15))s.append(el('p','more',cut+' more with a lower severity are not listed.'))}B.append(s)}
+ {const s=section('Permissions',r.permissions.length?'What this app may do on your system.':'This app asks for no special permissions.');if(r.permissions.length){const u=el('ul','vul');[...r.permissions].sort((x,y)=>SEV.indexOf(y.severity)-SEV.indexOf(x.severity)).forEach(p=>{const li=el('li','pl'),no=r.options.blocked_permissions.includes(p.key),e=effect(r,p.severity);
+  li.append(el('span','pill '+(no?'block':e=='pass'?'off0':'warn'),NAME[p.severity]),el('div','',p.title+(no?' (blocked by your rules)':'')));u.append(li)});s.append(u)}B.append(s)}
+ const s=section('About this check'),d=el('dl'),add=(k,...v)=>{if(v.length&&v[0]){d.append(el('dt','',k));const e=el('dd');v.forEach(x=>e.append(el('div','',x)));d.append(e)}};
+ add('Source',r.source=='catalog'?'Central catalog':'Scan on this device');add('Checked',when(r.scanned_at));add('Exposure',EXP[r.exposure]);
+ r.images.forEach(i=>add('Image',i.image+' ('+i.arch+')',...(i.digest?[i.digest]:[]),...(i.scanners.length?['Scanned with '+i.scanners.map(upper).join(' and ')]:[])));
+ add('Errors',...r.errors);add('Notes',...r.notes);s.append(d);B.append(s)}
+async function inst(p,override){say('Installing '+p.name+' '+p.latest+'. A backup is made first.');try{await api('api/install',{slug:p.slug,version:p.latest,override});say(p.name+' '+p.latest+' is installed.');refresh()}catch(e){oops(e)}}
 // re-render only when something changed, so clicks, focus and text selection are not lost every 5 seconds
-async function refresh(){try{const s=await api('api/state'),j=JSON.stringify(s);if(j==raw)return;S=s;
- Object.values(S.results).forEach(r=>{if(failed(r))r.score=null});raw=j;render();settings()}catch(e){$('msg').textContent=e.message}}
-$('sort').onchange=render;
-document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#view button').forEach(x=>x.className=x==b?'on':'');render()});
-$('all').onclick=async()=>{if(!confirm('Scan every installed app, one after another? This uses CPU, memory and network on your Home Assistant host for a while.'))return;try{await api('api/scan_all_installed',{});$('msg').textContent='Scanning all installed apps, one at a time.'}catch(e){$('msg').textContent=e.message}};
-$('cat').onclick=async()=>{const b=$('cat');b.disabled=true;$('msg').textContent='Downloading and verifying the catalog…';try{const c=await api('api/catalog',{});$('msg').textContent=c.error?'Catalog update failed: '+c.error:'Catalog is up to date.';refresh()}catch(e){$('msg').textContent=e.message}b.disabled=false};
-async function scanUrl(app){try{const j=await api('api/scan',{url:$('url').value,app});const C=$('choose');C.replaceChildren();
- if(j.choose){$('msg').textContent='This repository has several apps. Pick the one you want to install:';j.choose.forEach(x=>{const b=el('button','',x.name+' '+x.version);b.onclick=()=>scanUrl(x.app);C.appendChild(b)})}
- else{$('msg').textContent='Checking '+j.started;refresh()}}catch(e){$('msg').textContent=e.message}}
-$('scan').onclick=()=>scanUrl();
+let offline=false;
+async function refresh(){try{const s=await api('api/state'),j=JSON.stringify(s);if(offline){offline=false;$('toast').hidden=true}if(j==raw)return;S=s;
+ Object.values(S.results).forEach(r=>{if(failed(r))r.score=null});raw=j;render();settings();if(!$('app').hidden)show()}catch(e){if(!offline)say('No connection to SecureShield. Trying again. ('+e.message+')',true);offline=true}}
+$('sort').onchange=$('exp').onchange=render;
+document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#view button').forEach(x=>x.setAttribute('aria-pressed',x==b));render()});
+$('all').onclick=async()=>{if(!await ask('Scan every installed app?','The apps are scanned one after another. This takes a lot of memory and CPU and can make a small Home Assistant host hang.','Scan all apps'))return;try{await api('api/scan_all_installed',{});say('Scanning all installed apps, one at a time.')}catch(e){oops(e)}};
+$('cat').onclick=async()=>{const b=$('cat');b.disabled=true;say('Downloading and verifying the catalog…');try{const c=await api('api/catalog',{});c.error?say('Catalog update failed: '+c.error,true):say('The catalog is up to date.');refresh()}catch(e){oops(e)}b.disabled=false};
+async function scanUrl(app){const C=$('choose');try{const j=await api('api/scan',{url:$('url').value.trim(),app});C.replaceChildren();
+ if(j.choose){C.append(el('p','more','This repository has '+j.choose.length+' apps. Pick the one you want to install.'));j.choose.forEach(x=>{const w=el('div','item'),t=el('div','grow'),b=el('button','','Check');b.setAttribute('aria-label','Check '+x.name);b.onclick=()=>scanUrl(x.app);t.append(el('h3','',x.name),el('div','mut','Version '+x.version));w.append(t,b);C.append(w)})}
+ else{await refresh();if(S.results[j.started])location.hash='app/'+encodeURIComponent(j.started);else say('Scanning '+j.started+'. The result appears in the list.')}}catch(e){oops(e)}}
+$('look').onsubmit=e=>{e.preventDefault();scanUrl()};
 // settings page: the server's options stay untouched in S, edits collect in draft until they are saved
 let draft={},saving=false,note='';
-const SEV=['low','medium','high','critical'],NAME={low:'Low',medium:'Medium',high:'High',critical:'Critical'};
 const opt=k=>k in draft?draft[k]:S.options[k];
 function edit(k,v){note='';if(JSON.stringify(v)==JSON.stringify(S.options[k]))delete draft[k];else draft[k]=v;settings()}
 const every=m=>m%60?'every '+m+' minutes':m==60?'every hour':m==1440?'once a day':'every '+m/60+' hours';
@@ -280,9 +334,13 @@ function settings(){if(!S||$('settings').hidden)return;
  const n=Object.keys(draft).length,bar=$('save');bar.hidden=!n&&!note;bar.classList.toggle('err',note.startsWith('Not saved'));
  $('smsg').textContent=saving?'Saving…':note||(n==1?'1 unsaved change':n+' unsaved changes');
  $('undo').hidden=$('dosave').hidden=!n;$('undo').disabled=$('dosave').disabled=saving}
-function show(){const on=location.hash=='#settings',was=!$('settings').hidden;$('home').hidden=on;$('settings').hidden=!on;if(on==was)return;
- scrollTo(0,0);if(on){settings();$('settitle').focus()}else{note='';$('open').focus()}}
-$('open').onclick=()=>location.hash='settings';$('back').onclick=()=>location.hash='';addEventListener('hashchange',show);
+let page='home',homeScroll=0,opener=null;
+function show(){const m=/^#app\/(.+)$/.exec(location.hash),to=location.hash=='#settings'?'settings':m?'app':'home';
+ if(page=='home'&&to!='home'){homeScroll=scrollY;opener=document.activeElement&&document.activeElement.getAttribute('aria-label')}
+ ['home','settings','app'].forEach(k=>$(k).hidden=k!=to);if(m&&S){let key='';try{key=decodeURIComponent(m[1])}catch(e){}appPage(key)}if(to==page)return;const from=page;page=to;
+ if(to=='home'){note='';shownApp='';scrollTo(0,homeScroll);const b=from=='settings'?$('open'):opener&&[...document.querySelectorAll('#home button')].find(x=>x.getAttribute('aria-label')==opener);if(b)b.focus({preventScroll:true})}
+ else{scrollTo(0,0);if(to=='settings')settings();$(to=='app'?'apptitle':'settitle').focus({preventScroll:true})}}
+$('open').onclick=()=>location.hash='settings';$('back').onclick=$('appback').onclick=()=>location.hash='';addEventListener('hashchange',show);
 document.querySelectorAll('[data-sw]').forEach(i=>i.onchange=()=>edit(i.dataset.sw,i.checked));
 ['warn_severity','block_severity','scanner'].forEach(k=>document.getElementsByName(k).forEach(i=>i.onchange=()=>edit(k,i.value)));
 $('o-interval').onchange=e=>edit('scan_interval_minutes',+e.target.value);$('o-arch').onchange=e=>edit('arch',e.target.value);

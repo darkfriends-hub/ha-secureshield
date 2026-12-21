@@ -86,6 +86,7 @@ def evaluate(app, opts, results, errors, notes, scanned_at=None, origin="local",
         reasons = ["Nothing to scan: " + (notes[0] if notes else "no image")]
     score, summary = scoring.compute(relevant, perms, scan_ok)  # no score for a failed scan
     return {"score": score, "summary": summary, "chips": scoring.chips(relevant, perms),
+            "counted": counts(relevant),  # the findings the verdict is based on
             "exposure": risk.exposure(cfg), "name": app["name"], "slug": app["slug"], "version": app["version"], "origin": app.get("origin"),
             "scanned_at": scanned_at or int(time.time()), "source": origin, "verdict": verdict, "reasons": reasons, "permissions": perms,
             "images": results, "errors": errors, "notes": notes,
