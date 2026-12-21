@@ -94,6 +94,14 @@ class Verdict(unittest.TestCase):
         r = engine.scan_app(app(), {"scanner": "grype", "block_severity": "high", "fixable_only": False}, fake_runners(g))
         self.assertEqual(r["verdict"], "blocked")
 
+    def test_counted_covers_only_what_the_rules_judge(self):
+        g = {"matches": [
+            {"vulnerability": {"id": i, "severity": "Critical", "fix": {"versions": fix}},
+             "artifact": {"name": "openssl", "version": "1"}} for i, fix in (("CVE-1", ["2"]), ("CVE-2", []))]}
+        for fixable_only, expected in ((True, 1), (False, 2)):
+            r = engine.scan_app(app(), {"scanner": "grype", "fixable_only": fixable_only}, fake_runners(g))
+            self.assertEqual(r["counted"].get("critical"), expected)
+
     def test_warn_on_permissions(self):
         clean = {"matches": []}
         r = engine.scan_app(app(docker_api=True), {"scanner": "grype"}, fake_runners(clean))

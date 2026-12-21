@@ -1,10 +1,11 @@
 # SecureShield: status and next steps
 
-Status: 0.3.1. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
-Design target for the panel: `docs/design-mockup.png`. Done: summary numbers, filter tabs, sorting, cards and table,
-score, exposure badge, finding chips, app icons, scan and details,
-settings page (`scanner/options.py`; a new option needs an entry there, in `config.yaml`, in `translations/` and in `ui.html`). Not done: integrations and dashboard cards (needs code
-analysis), disable/deactivate actions, a type filter.
+Status: 0.4.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
+The panel (`scanner/ui.html`) has three views: overview, app details (`#app/<slug>@<version>`) and settings. All share one
+look: colours as tokens in `:root`, green, amber and red only for what the rules do (pass, warn, block), grey for unknown.
+It replaces the first design target, `docs/design-mockup.png`. Done: result counts that filter the list, sorting, cards
+and table, score, app icons, scan and details, settings page (`scanner/options.py`; a new option needs an entry there, in `config.yaml`, in `translations/` and in `ui.html`). Not done: integrations and dashboard cards (needs code
+analysis), disable/deactivate actions.
 
 ## Findings
 - Scans always cover exactly one app. Never scan whole repositories.
