@@ -1,4 +1,5 @@
 """Grype and Trivy backends. Both return the same normalized structure."""
+import base64
 import json
 import os
 import shutil
@@ -74,15 +75,47 @@ def available():
     return {n: shutil.which(n) is not None for n in ("grype", "trivy")}
 
 
-def parse_grype(data):
+def base_layers(image):
+    """Digests of the layers that come from the Home Assistant base image; empty if the image does not use one.
+    `image`: image metadata as Syft and Grype report it. The base image ends with its own label in the build history."""
+    layers = [x.get("digest") for x in image.get("layers") or []]
+    try:
+        history = json.loads(base64.b64decode(image.get("config") or "")).get("history") or []
+    except (ValueError, AttributeError):
+        return set()
+    count, end = 0, 0
+    for step in history:
+        if "io.hass.type=base" in (step.get("created_by") or ""):
+            end = count
+        count += not step.get("empty_layer")
+    return set(layers[:end]) if count == len(layers) else set()
+
+
+def _identity(v, related):
+    """One name per vulnerability: GitHub, distribution and Go advisories point to the same CVE."""
+    if str(v.get("id", "")).startswith("CVE-"):
+        return v["id"]
+    cves = sorted(r["id"] for r in related or [] if str(r.get("id", "")).startswith("CVE-"))
+    return cves[0] if cves else v.get("id", "?")
+
+
+def parse_grype(data, base=None):
+    """`base`: layers of the base image. Without it they are derived from the report where it lists the layers."""
     findings = []
+    target = (data.get("source") or {}).get("target")
+    target = target if isinstance(target, dict) else {}
+    if base is None:
+        base = base_layers(target)
     for m in data.get("matches", []):
         v, a = m.get("vulnerability", {}), m.get("artifact", {})
         fixed = (v.get("fix") or {}).get("versions") or []
-        findings.append({"id": v.get("id", "?"), "pkg": a.get("name", "?"), "version": a.get("version", ""),
-                         "fixed": ", ".join(fixed), "severity": norm_sev(v.get("severity"))})
-    tgt = (data.get("source") or {}).get("target") or {}
-    digest = tgt.get("manifestDigest") or (tgt.get("repoDigests") or [None])[0]
+        meta = [v] + (m.get("relatedVulnerabilities") or [])
+        findings.append({"id": _identity(v, meta[1:]), "pkg": a.get("name", "?"), "version": a.get("version", ""),
+                         "fixed": ", ".join(fixed), "severity": norm_sev(v.get("severity")),
+                         "epss": max((e.get("epss") or 0 for x in meta for e in x.get("epss") or []), default=0),
+                         "exploited": any(x.get("knownExploited") for x in meta),
+                         "base": any(loc.get("layerID") in base for loc in a.get("locations") or [])})
+    digest = target.get("manifestDigest") or (target.get("repoDigests") or [None])[0]
     return findings, digest
 
 
@@ -129,7 +162,11 @@ def merge(per_scanner):
             if cur is None:
                 merged[key] = dict(f, sources=[name])
             else:
-                cur["sources"].append(name)
+                if name not in cur["sources"]:
+                    cur["sources"].append(name)
+                cur["epss"] = max(cur.get("epss", 0), f.get("epss", 0))
+                cur["exploited"] = cur.get("exploited", False) or f.get("exploited", False)
+                cur["base"] = cur.get("base", False) and f.get("base", False)  # the app ships its own copy too
                 if rank(f["severity"]) > rank(cur["severity"]):
                     cur["severity"] = f["severity"]
                 cur["fixed"] = cur["fixed"] or f["fixed"]

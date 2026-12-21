@@ -1,6 +1,6 @@
 # SecureShield: status and next steps
 
-Status: 0.5.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
+Status: 0.6.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
 The panel (`scanner/ui.html`) has three views: overview, app details (`#app/<slug>@<version>`) and settings. All share one
 look: colours as tokens in `:root`, green, amber and red only for what the rules do (pass, warn, block), grey for unknown.
 It replaces the first design target, `docs/design-mockup.png`. Done: result counts that filter the list, sorting, cards
@@ -40,6 +40,14 @@ analysis), disable/deactivate actions.
   a catalog older than 7 days as outdated and then approves nothing automatically.
 - The Supervisor does not report the digest of an installed image, so installed apps are matched by version. If a tag
   was replaced after its release, the result says so. Before an update is installed, the digest is compared.
+
+## Rating (`scanner/score.py`)
+- One entry per CVE. The verdict and `counted` use the app's own findings; `base` holds what was left out.
+- The base image is recognized by the build history of the image: Home Assistant's base ends with `LABEL io.hass.type=base`.
+  Without that label (e.g. Matter Server 9.3.0) everything counts for the app. For packages of the distribution this
+  needs Syft's `deep-squashed` scope, which only the catalog uses; scans on the device recognize files only.
+- Known attacks: CISA KEV. Chance of attacks: EPSS. Both come with Grype's database; Trivy results have neither.
+- Calibrated on 2026-12-21 with 20 official apps (amd64, default rules): 7 blocked, 9 warnings, 4 passed, risk 2.3 to 9.9.
 
 ## Open
 1. Extend the catalog to community repositories (more `--repo` entries; their slug prefix is a hash of the URL).

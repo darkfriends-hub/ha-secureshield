@@ -139,7 +139,7 @@ dl{display:grid;grid-template-columns:112px 1fr;gap:10px 16px;margin:12px 0 0}dt
 <div class="row" data-dep="auto_scan"><div><label for="o-auto_install">Install passed updates by itself</label><p id="d-auto_install">Makes a backup and installs an update as soon as it passes. Warned and blocked updates always wait for you.</p></div><input type="checkbox" role="switch" class="sw" id="o-auto_install" data-sw="auto_install" aria-describedby="d-auto_install"></div>
 </section>
 
-<section class="sec"><header><h2>When to warn, when to block</h2><p>Pick the severity from which a vulnerability counts. The top row shows what happens.</p></header>
+<section class="sec"><header><h2>When to warn, when to block</h2><p>Pick the severity from which a vulnerability counts. The top row shows what happens. Vulnerabilities with known attacks always count as critical, those in the shared Home Assistant base image only count when attacks are known or their chance is at least 10 %.</p></header>
 <div class="lad" id="lad">
 <span class="rl e"></span><span class="h">Low</span><span class="h">Medium</span><span class="h">High</span><span class="h">Critical</span><span></span>
 <span class="rl e">Result</span><div class="outs" id="outs" aria-live="polite"></div><span></span>
@@ -198,7 +198,10 @@ const failed=r=>!!r&&r.images.some(i=>!i.scanners.length);
 function status(r){if(failed(r)&&r.verdict!='blocked')return 'failed';if(!r||(r.score==null&&!failed(r)))return 'none';return r.verdict=='blocked'?'bad':r.verdict=='warn'?'warn':'ok'}
 const sevRank=r=>{const k=status(r);return {bad:3000,warn:2000,ok:1000,failed:500,none:0}[k]+(r&&r.score||0)};
 const pill=r=>{const [t,c]=RES[status(r)];return el('span','pill '+c,t)};
-const counted=(r,f)=>!!f.fixed||!r.options.fixable_only;
+// findings of the shared Home Assistant base image only count when attacks are known or their chance is raised (score.py decides, f.active)
+const shared=f=>!!f.base&&!f.active;
+const counted=(r,f)=>(!!f.fixed||!r.options.fixable_only)&&!shared(f);
+function baseText(r){const b=r.base||{},p=['critical','high'].filter(s=>b[s]).map(s=>b[s]+' '+s);return p.length?'Not counted: '+p.join(' and ')+' in the shared Home Assistant base image.':''}
 // what a severity leads to under the rules this result was judged with
 function effect(r,s){const at=t=>t!='none'&&SEV.indexOf(s)>=SEV.indexOf(t);return at(r.options.block_severity)?'block':at(r.options.warn_severity)?'warn':'pass'}
 function counts(r){if(r.counted)return r.counted;const n={};r.images.flatMap(i=>i.findings).filter(f=>counted(r,f)).forEach(f=>n[f.severity]=(n[f.severity]||0)+1);return n}
@@ -217,7 +220,7 @@ function why(r){if(failed(r))return 'The check failed, so vulnerabilities are un
 const hasCounts=r=>r&&r.images.length&&!failed(r);
 function card(x){const r=x.r,c=el('article','card'),h=el('div','head'),t=el('div','grow');
  t.append(el('h3','',x.name),el('div','mut','Version '+x.version+(x.installed?'':', not installed')));h.append(icon(x.icon,x.name,r),t,pill(r));c.append(h);
- if(hasCounts(r))c.append(countBar(r));c.append(el('div','why',why(r)));
+ if(hasCounts(r))c.append(countBar(r));c.append(el('div','why',why(r)));if(hasCounts(r)&&baseText(r))c.append(el('div','mut',baseText(r)));
  const f=el('div','foot');f.append(el('span','mut',r&&r.score!=null?'Risk '+score10(r.score)+' of 10':''));
  if(S.local_scan&&x.installed)f.append(scanButton(x));
  if(r){const b=el('button','','View details');b.setAttribute('aria-label','View details of '+x.name);b.onclick=()=>go(x.slug,x.version);f.append(b)}
@@ -258,8 +261,9 @@ function render(){if(!S)return;head();
 let shownApp='',openLists=new Set();
 const advisory=id=>/^CVE-\d{4}-\d+$/.test(id)?'https://nvd.nist.gov/vuln/detail/'+id:/^GHSA(-[a-z0-9]{4}){3}$/.test(id)?'https://github.com/advisories/'+id:null;
 function vulRow(r,f){const li=el('li'),id=el('div'),u=advisory(f.id),use=counted(r,f);
- if(u){const a=el('a','',f.id);a.href=u;a.target='_blank';a.rel='noopener noreferrer';id.append(a)}else id.append(f.id);id.append(el('small','',f.pkg+' '+f.version));
- li.append(el('span','pill '+(use&&SEV.includes(f.severity)?effect(r,f.severity):'off0'),NAME[f.severity]||upper(f.severity)),id,el('div','fx',f.fixed?'Fixed in '+f.fixed:use?'No fix yet':'No fix yet, not counted'));return li}
+ if(u){const a=el('a','',f.id);a.href=u;a.target='_blank';a.rel='noopener noreferrer';id.append(a)}else id.append(f.id);id.append(el('small','',f.pkg+' '+f.version+(f.also&&f.also.length?', also in '+f.also.slice(0,3).join(', ')+(f.also.length>3?' and '+(f.also.length-3)+' more':''):'')));
+ if(f.exploited||f.active)id.append(el('small','',f.exploited?'Attacks are known, so it counts as critical':'Chance of attacks within 30 days: '+Math.round(f.epss*100)+' %'));
+ li.append(el('span','pill '+(use&&SEV.includes(f.severity)?effect(r,f.severity):'off0'),NAME[f.severity]||upper(f.severity)),id,el('div','fx',f.fixed?'Fixed in '+f.fixed:use||shared(f)?'No fix yet':'No fix yet, not counted'));return li}
 function section(title,text){const s=el('section','sec'),h=el('header');h.append(el('h2','',title));if(text)h.append(el('p','',text));s.append(h);return s}
 function appPage(key){const r=S.results[key],a=S.installed.find(x=>r&&x.slug==r.slug),state=JSON.stringify([key,r,a,[...openLists]]);if(state==shownApp)return;shownApp=state;const B=$('appbody');B.replaceChildren();$('appico').replaceChildren();
  if(!r){$('apptitle').textContent='No result';$('appsub').textContent='';const s=section('There is no result for this version','It may have been replaced by a newer check. Go back to see the current results.');B.append(s);return}
@@ -267,11 +271,13 @@ function appPage(key){const r=S.results[key],a=S.installed.find(x=>r&&x.slug==r.
  const top=el('section','sec'),h=el('div','head');h.append(pill(r),el('span','mut',r.score!=null?'Risk '+score10(r.score)+' of 10':''));top.append(h);
  if(hasCounts(r))top.append(countBar(r));
  if(r.reasons.length&&!failed(r)){const u=el('ul','why');r.reasons.forEach(x=>u.append(el('li','',upper(x))));top.append(u)}else top.append(el('div','why',why(r)));B.append(top);
- const F=r.images.flatMap(i=>i.findings.map(f=>({...f,arch:i.arch}))).sort((x,y)=>counted(r,y)-counted(r,x)||SEV.indexOf(y.severity)-SEV.indexOf(x.severity));
- if(hasCounts(r)){const cut=r.images.reduce((n,i)=>n+(i.truncated||0),0),s=section('Vulnerabilities',!F.length?'None known in this version.':r.options.fixable_only?'Only vulnerabilities with a fix count, as set in your rules. They come first.':'');
+ const every=r.images.flatMap(i=>i.findings.map(f=>({...f,arch:i.arch}))).sort((x,y)=>counted(r,y)-counted(r,x)||!!y.exploited-!!x.exploited||SEV.indexOf(y.severity)-SEV.indexOf(x.severity)),F=every.filter(f=>!shared(f)),H=every.filter(shared);
+ if(hasCounts(r)){const cut=r.images.reduce((n,i)=>n+(i.truncated||0),0),s=section('Vulnerabilities',!F.length?(H.length?'None known in what the app itself adds.':'None known in this version.'):r.options.fixable_only?'Only vulnerabilities with a fix count, as set in your rules. They come first.':'');
   if(F.length){const u=el('ul','vul'),open=openLists.has(key);u.append(...F.slice(0,open?F.length:15).map(f=>vulRow(r,f)));s.append(u);
    if(F.length>15&&!open){const b=el('button','more','Show all '+F.length);b.onclick=()=>{openLists.add(key);appPage(key);const n=$('appbody').querySelectorAll('.vul li')[15];n.tabIndex=-1;n.focus({preventScroll:true})};s.append(b)}
-   if(cut&&(open||F.length<=15))s.append(el('p','more',cut+' more with a lower severity are not listed.'))}B.append(s)}
+   if(cut&&(open||F.length<=15))s.append(el('p','more',cut+' less important ones are not listed.'))}B.append(s)}
+ if(H.length){const k=key+'#base',open=openLists.has(k),s=section('Shared base image','Many apps are built on the same Home Assistant image. What it contains does not count here, unless attacks are known or their chance within 30 days is at least 10 %. An app update on a newer base image solves these.'),u=el('ul','vul'),b=el('button','more','Show '+H.length);
+  if(open){u.append(...H.map(f=>vulRow(r,f)));s.append(u)}else{b.onclick=()=>{openLists.add(k);appPage(key)};s.append(b)}B.append(s)}
  {const s=section('Permissions',r.permissions.length?'What this app may do on your system.':'This app asks for no special permissions.');if(r.permissions.length){const u=el('ul','vul');[...r.permissions].sort((x,y)=>SEV.indexOf(y.severity)-SEV.indexOf(x.severity)).forEach(p=>{const li=el('li','pl'),no=r.options.blocked_permissions.includes(p.key),e=effect(r,p.severity);
   li.append(el('span','pill '+(no?'block':e=='pass'?'off0':'warn'),NAME[p.severity]),el('div','',p.title+(no?' (blocked by your rules)':'')));u.append(li)});s.append(u)}B.append(s)}
  const s=section('About this check'),d=el('dl'),add=(k,...v)=>{if(v.length&&v[0]){d.append(el('dt','',k));const e=el('dd');v.forEach(x=>e.append(el('div','',x)));d.append(e)}};
@@ -299,7 +305,7 @@ const every=m=>m%60?'every '+m+' minutes':m==60?'every hour':m==1440?'once a day
 const outcome=s=>{const at=t=>t!='none'&&SEV.indexOf(s)>=SEV.indexOf(t);return at(opt('block_severity'))?'block':at(opt('warn_severity'))?'warn':'pass'};
 // how many checked apps have their worst counted vulnerability at each severity
 function worstPerApp(){const n={low:0,medium:0,high:0,critical:0};let apps=0;rows().forEach(x=>{if(!x.r||!x.r.images.length||failed(x.r))return;apps++;
- const w=Math.max(-1,...x.r.images.flatMap(i=>i.findings).filter(f=>f.fixed||!opt('fixable_only')).map(f=>SEV.indexOf(f.severity)));if(w>=0)n[SEV[w]]++});return apps?n:null}
+ const w=Math.max(-1,...x.r.images.flatMap(i=>i.findings).filter(f=>(f.fixed||!opt('fixable_only'))&&!shared(f)).map(f=>SEV.indexOf(f.severity)));if(w>=0)n[SEV[w]]++});return apps?n:null}
 function settings(){if(!S||$('settings').hidden)return;
  document.querySelectorAll('[data-sw]').forEach(i=>i.checked=!!opt(i.dataset.sw));
  ['warn_severity','block_severity','scanner'].forEach(k=>document.getElementsByName(k).forEach(i=>i.checked=i.value==opt(k)));

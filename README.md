@@ -20,6 +20,13 @@ day with Syft and Grype and publishes one signed file. SecureShield downloads th
 signed by this repository's workflow, and compares it with your apps locally. Nobody learns which apps you use.
 Other apps are shown as "Not checked". The published image contains no scanner, so it cannot scan them on the device.
 
+## Rating
+
+Every vulnerability counts once per app. Vulnerabilities in the Home Assistant base image, which many apps share, are shown
+separately and only count when attacks are known (CISA KEV) or their chance within 30 days is at least 10 % (EPSS).
+Known attacks always count as critical. "Passed" therefore does not mean that an image has no known vulnerabilities:
+the card says how many in the base image were left out.
+
 ## What it does
 
 - **Check before installing:** paste the URL of an app repository (GitHub). SecureShield reads each app's
