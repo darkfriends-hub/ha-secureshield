@@ -5,7 +5,7 @@ import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import backends, source
+from . import backends, options, risk, source
 from .gate import Gate, key
 from .ha import HA
 
@@ -81,8 +81,10 @@ def state(gate):
         installed = []
     return {"pending": pending, "installed": installed, "results": gate.store.data["results"], "overrides": gate.store.data["overrides"],
             "busy": sorted(gate.busy), "backends": backends.available(), "log": gate.log,
-            "options": {k: gate.opts.get(k) for k in ("scanner", "block_severity", "warn_severity", "fixable_only",
-                                                       "auto_install", "auto_scan")}}
+            "options": options.public(gate.opts), "next_check": int(gate.next_check),
+            "outdated": sorted(k for k, r in gate.store.data["results"].items()
+                               if not options.same_rules(r, gate.opts)),
+            "permissions": [{"key": k, "severity": s, "title": t} for k, (s, t) in risk.PERMISSIONS.items()]}
 
 
 def route(gate, path, body):
@@ -118,6 +120,9 @@ def route(gate, path, body):
                                  daemon=True).start()
                 return {"started": key(p["slug"], p["latest"])}
         raise ValueError("No pending update for that app")
+    if path == "/api/options":
+        gate.save_options(body)
+        return {"options": options.public(gate.opts)}
     if path == "/api/install":
         gate.install(str(body["slug"]), str(body["version"]), bool(body.get("override")))
         return {"installing": True}

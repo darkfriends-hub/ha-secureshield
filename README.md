@@ -24,6 +24,9 @@ then install **SecureShield** and open it from the sidebar.
 
 ## Options
 
+Open **Scan settings** in the SecureShield panel. Changes there apply right away. The same options are in the
+app's Configuration tab in Home Assistant; changes made there need a restart of the app.
+
 | Option | Default | Meaning |
 |---|---|---|
 | `scanner` | `grype` | `grype`, `trivy` or `both` |
@@ -35,6 +38,7 @@ then install **SecureShield** and open it from the sidebar.
 | `auto_scan` / `scan_interval_minutes` | `true` / `60` | scan pending updates in the background |
 | `auto_install` | `false` | install approved updates without asking |
 | `notify` | `true` | persistent notification on `warn` and `blocked` |
+| `low_resource` | `true` | scan on one core with low priority and limited memory |
 | `github_token` | empty | optional, raises the GitHub rate limit for repository scans |
 
 ## CLI (outside Home Assistant)
@@ -61,7 +65,7 @@ Needs `grype` and/or `trivy` on the PATH. Exit code 0 approved, 1 warning, 2 blo
 - Images from registries that need credentials are not supported.
 - `armv7`/`armhf`/`i386` are accepted by the resolver but untested.
 - Not tested: container build, Supervisor API field names for `info` (`image`, `version_latest`, `apparmor`),
-  installing via `POST /addons/<slug>/update`.
+  saving the settings via `POST /addons/self/options`, installing via `POST /addons/<slug>/update`.
 
 ## Development
 

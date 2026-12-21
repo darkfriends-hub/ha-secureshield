@@ -34,10 +34,58 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
 details table{font-size:12px}details{font-size:12.5px;overflow-wrap:anywhere}
 pre{white-space:pre-wrap;font-size:12px}
 .later{opacity:.55}
+[hidden]{display:none!important}
+.gear{display:inline-flex;gap:7px;align-items:center}.gear svg{width:16px;height:16px}
+/* settings page */
+#settings{--sf:#fff;--ln:#dce3ea;--tx:#17232e;--mu:#586674;--ac:#0b74b5;--act:#fff;--tint:#eef5fa;
+ --gb:#dff3e4;--gt:#19612b;--ab:#fdebc8;--at:#7a4a00;--rb:#fbdcda;--rt:#9c1c17;max-width:860px;color:var(--tx);line-height:1.45}
+@media (prefers-color-scheme:dark){#settings{--sf:#1b2229;--ln:#36414c;--tx:#e6ebf0;--mu:#a0adb9;--ac:#58b4ea;--act:#06202f;--tint:#22303b;
+ --gb:#1d3d27;--gt:#9fe0b0;--ab:#47350f;--at:#f6cf83;--rb:#4c2220;--rt:#ffb4ae}}
+#settings h2{font-size:17px;margin:0}#settings p{margin:0;color:var(--mu);max-width:78ch}
+#settings button:focus-visible,#settings select:focus-visible,#settings input:focus-visible,.lad input:focus-visible+span,.pick input:focus-visible+span{outline:2px solid var(--ac);outline-offset:2px}
+.sethead{display:flex;gap:12px;align-items:center;margin-bottom:22px}.sethead h1{font-size:22px}
+.back{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;flex:none}.back svg{width:20px;height:20px}
+.sec{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:20px;margin-bottom:16px}
+.sec>header{margin-bottom:8px}.sec>header p{margin-top:3px}
+.row{display:flex;gap:20px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--ln)}
+.row:last-child{padding-bottom:0}.row>div:first-child{min-width:0}.row label,.row .lb{font-weight:600;font-size:14.5px}
+.row p{font-size:13px}.row.off{opacity:.5}
+#settings select,#settings input[type=password]{background:var(--sf);border-color:var(--ln);min-height:40px;color:inherit}
+#settings input[type=password]{flex:1 1 200px;min-width:0;width:100%}
+.tok{display:flex;gap:8px;flex:0 1 330px;min-width:0}.tok button{flex:none;border-color:var(--ln)}
+.sw{appearance:none;-webkit-appearance:none;flex:none!important;min-width:0!important;width:46px;height:26px;padding:0!important;margin:0;border-radius:13px!important;border:0!important;background:#8695a3!important;position:relative;cursor:pointer!important;transition:background .15s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw:checked{background:var(--ac)!important}.sw:checked::after{transform:translateX(20px)}.sw:disabled{cursor:default!important}
+.note{border-radius:9px;padding:9px 12px;font-size:13px;background:var(--ab);color:var(--at);margin:0 0 14px}.note.info{background:var(--tint);color:var(--tx)}
+/* the severity ladder: both thresholds and their effect share the same columns */
+.lad{display:grid;grid-template-columns:112px repeat(5,1fr);gap:6px 4px;align-items:center;margin:16px 0 12px}
+.lad .h{text-align:center;font-size:13px;font-weight:600}.lad .rl{font-size:13.5px;font-weight:600}
+.lad .o{text-align:center;padding:13px 2px;font-weight:700;font-size:14px;transition:background .15s,color .15s}
+.lad .o.f{border-radius:10px 0 0 10px}.lad .o.l{border-radius:0 10px 10px 0}.lad .outs{display:contents}
+.o.pass{background:var(--gb);color:var(--gt)}.o.warn{background:var(--ab);color:var(--at)}.o.block{background:var(--rb);color:var(--rt)}
+.lad .n{text-align:center;font-size:12.5px;color:var(--mu)}
+.lad .set{display:contents}.lad .set label{display:block;cursor:pointer;position:relative}
+.lad input,.pick input{position:absolute;opacity:0;width:1px;height:1px;min-width:0;padding:0;flex:none}
+.lad .set span{display:flex;align-items:center;justify-content:center;min-height:40px;border:1px solid var(--ln);border-radius:8px;font-size:13px;color:var(--mu)}
+.lad input:checked+span{border-color:var(--ac);background:var(--ac);color:var(--act);font-weight:600}
+.perm fieldset{border:0;border-top:1px solid var(--ln);margin:0;padding:12px 0;display:grid;grid-template-columns:112px 1fr 1fr;gap:0 16px}.perm fieldset:last-child{padding-bottom:0}
+.perm .g{grid-row:1/span 9;font-size:13.5px;font-weight:600;padding-top:7px}.perm label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer;font-size:14px}
+.perm input{flex:none;min-width:0;width:18px;height:18px;margin:1px 0 0;accent-color:var(--ac);cursor:pointer}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 16px;border:0;padding:0}.pick label{cursor:pointer;position:relative;display:grid}
+.pick span{border:1px solid var(--ln);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--mu)}.pick b{display:block;color:var(--tx);font-size:15px}
+.pick input:checked+span{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac);background:var(--tint)}.pick em{display:block;font-style:normal;color:var(--rt)}
+.save{position:sticky;bottom:12px;background:var(--sf);border:1px solid var(--ac);border-radius:14px;padding:12px 14px 12px 20px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px #0003}
+.save.err{border-color:var(--rt)}.save.err #smsg{color:var(--rt)}.save button{min-height:40px}.save .primary,#settings .primary{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:600}
+#smsg{flex:1;min-width:0;overflow-wrap:anywhere}
+@media (max-width:640px){.sec{padding:16px}.perm fieldset{grid-template-columns:1fr}.perm .g{grid-row:auto;padding:0}.pick{grid-template-columns:1fr}.lad{grid-template-columns:repeat(5,1fr);gap:6px 3px}.lad .rl{grid-column:1/-1;margin-top:8px}.lad .rl.e{display:none}
+ .lad .rl.y{margin:0;font-weight:400;color:var(--mu);font-size:12.5px}.lad .h,.lad .set span{font-size:12px}.lad .o{font-size:13px}.row{gap:14px}.row.wrap{flex-direction:column;align-items:stretch;gap:8px}.tok{flex:none}.save{flex-wrap:wrap;padding:12px 14px}#smsg{flex-basis:100%}.save button{flex:1}}
+@media (prefers-reduced-motion:reduce){#settings *{transition:none!important}}
 </style></head><body>
+<main id="home">
 <div class="top"><div class="ico" style="background:#1976d2">&#128737;</div>
  <div class="grow"><h1>SecureShield</h1><div class="mut" id="sub"></div></div>
- <button class="primary" id="all">Scan all apps</button></div>
+ <button class="primary" id="all">Scan all apps</button>
+ <button class="gear" id="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Scan settings</button></div>
 <div class="kpis" id="kpis"></div>
 <div class="bar">
  <div class="tabs" id="tabs"></div><span class="grow"></span>
@@ -53,6 +101,46 @@ pre{white-space:pre-wrap;font-size:12px}
 <div class="bar"><input id="url" placeholder="https://github.com/owner/repo"><button id="scan">Look up</button></div>
 <div class="bar" id="choose"></div>
 <h2>Log</h2><pre id="log" class="mut"></pre>
+</main>
+<main id="settings" hidden>
+<div class="sethead"><button class="back" id="back" aria-label="Back to apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="settitle" tabindex="-1">Scan settings</h1></div>
+
+<section class="sec"><header><h2>Automatic checks</h2><p id="next"></p></header>
+<div class="row"><div><label for="o-auto_scan">Check updates in the background</label><p id="d-auto_scan">Scans every pending app update once, before you install it.</p></div><input type="checkbox" role="switch" class="sw" id="o-auto_scan" data-sw="auto_scan" aria-describedby="d-auto_scan"></div>
+<div class="note" id="n-load">Scanning needs a lot of memory and CPU. On a small Home Assistant host it can make the whole system hang.</div>
+<div class="row" data-dep><div><label for="o-interval">Look for new updates</label></div><select id="o-interval"></select></div>
+<div class="row" data-dep><div><label for="o-notify">Notify me about risky updates</label><p id="d-notify">Sends a Home Assistant notification when an update gets a warning or is blocked.</p></div><input type="checkbox" role="switch" class="sw" id="o-notify" data-sw="notify" aria-describedby="d-notify"></div>
+<div class="row" data-dep><div><label for="o-auto_install">Install passed updates by itself</label><p id="d-auto_install">Makes a backup and installs an update as soon as it passes. Warned and blocked updates always wait for you.</p></div><input type="checkbox" role="switch" class="sw" id="o-auto_install" data-sw="auto_install" aria-describedby="d-auto_install"></div>
+</section>
+
+<section class="sec"><header><h2>When to warn, when to block</h2><p>Pick the severity from which a vulnerability counts. The top row shows what happens.</p></header>
+<div class="lad" id="lad">
+<span class="rl e"></span><span class="h">Low</span><span class="h">Medium</span><span class="h">High</span><span class="h">Critical</span><span></span>
+<span class="rl e">Result</span><div class="outs" id="outs" aria-live="polite"></div><span></span>
+<span class="rl">Warn from</span><div class="set" role="radiogroup" aria-label="Warn from"><label><input type="radio" name="warn_severity" value="low"><span>Low</span></label><label><input type="radio" name="warn_severity" value="medium"><span>Medium</span></label><label><input type="radio" name="warn_severity" value="high"><span>High</span></label><label><input type="radio" name="warn_severity" value="critical"><span>Critical</span></label><label><input type="radio" name="warn_severity" value="none"><span>Never</span></label></div>
+<span class="rl">Block from</span><div class="set" role="radiogroup" aria-label="Block from"><label><input type="radio" name="block_severity" value="low"><span>Low</span></label><label><input type="radio" name="block_severity" value="medium"><span>Medium</span></label><label><input type="radio" name="block_severity" value="high"><span>High</span></label><label><input type="radio" name="block_severity" value="critical"><span>Critical</span></label><label><input type="radio" name="block_severity" value="none"><span>Never</span></label></div>
+<span class="rl y" id="yl"></span><div class="outs" id="yours"></div>
+</div>
+<div class="note info" id="n-rule"></div>
+<div class="note info" id="n-old"></div>
+<div class="row"><div><label for="o-fixable_only">Ignore vulnerabilities without a fix</label><p id="d-fixable_only">Only counts what an update could solve. Turn this off to judge every known vulnerability.</p></div><input type="checkbox" role="switch" class="sw" id="o-fixable_only" data-sw="fixable_only" aria-describedby="d-fixable_only"></div>
+</section>
+
+<section class="sec"><header><h2>Permissions you never accept</h2><p>An app that asks for a selected permission is blocked, even without a vulnerability.</p></header>
+<div class="perm" id="perm"></div></section>
+
+<section class="sec"><header><h2>Scanner</h2></header>
+<fieldset class="pick" aria-label="Scanner">
+<label><input type="radio" name="scanner" value="grype"><span><b>Grype</b>The default.<em data-miss="grype"></em></span></label>
+<label><input type="radio" name="scanner" value="trivy"><span><b>Trivy</b>A second database and matcher.<em data-miss="trivy"></em></span></label>
+<label><input type="radio" name="scanner" value="both"><span><b>Both</b>Finds more, takes about twice the work.<em data-miss="both"></em></span></label>
+</fieldset>
+<div class="row"><div><label for="o-low_resource">Go easy on this host</label><p id="d-low_resource">Runs scans on one core with low priority and limited memory. Slower, but gentler on Home Assistant.</p></div><input type="checkbox" role="switch" class="sw" id="o-low_resource" data-sw="low_resource" aria-describedby="d-low_resource"></div>
+<div class="row"><div><label for="o-arch">Architecture</label><p>Which version of an app image to scan.</p></div><select id="o-arch"><option value="auto">Same as this host</option><option value="amd64">amd64</option><option value="aarch64">aarch64</option><option value="all">All available</option></select></div>
+<div class="row wrap"><div><label for="o-token">GitHub token</label><p id="tokhint"></p></div><div class="tok"><input type="password" id="o-token" autocomplete="off" spellcheck="false" maxlength="500"><button id="tokdel">Remove</button></div></div>
+</section>
+<div class="save" id="save" hidden><span id="smsg" role="status"></span><button id="undo">Discard</button><button class="primary" id="dosave">Save changes</button></div>
+</main>
 <script>
 const $=id=>document.getElementById(id);
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
@@ -125,7 +213,7 @@ function render(){
 async function inst(p,override){try{await api('api/install',{slug:p.slug,version:p.latest,override});$('msg').textContent='Installing '+p.name+'…'}catch(e){$('msg').textContent=e.message}}
 // re-render only when something changed, so clicks, focus and text selection are not lost every 5 seconds
 async function refresh(){try{const s=await api('api/state'),j=JSON.stringify(s);if(j==raw)return;S=s;
- Object.values(S.results).forEach(r=>{if(failed(r))r.score=null});raw=j;render()}catch(e){$('msg').textContent=e.message}}
+ Object.values(S.results).forEach(r=>{if(failed(r))r.score=null});raw=j;render();settings()}catch(e){$('msg').textContent=e.message}}
 $('sort').onchange=render;
 document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#view button').forEach(x=>x.className=x==b?'on':'');render()});
 $('all').onclick=async()=>{if(!confirm('Scan every installed app, one after another? This uses CPU, memory and network on your Home Assistant host for a while.'))return;try{await api('api/scan_all_installed',{});$('msg').textContent='Scanning all installed apps, one at a time.'}catch(e){$('msg').textContent=e.message}};
@@ -133,5 +221,62 @@ async function scanUrl(app){try{const j=await api('api/scan',{url:$('url').value
  if(j.choose){$('msg').textContent='This repository has several apps. Pick the one you want to install:';j.choose.forEach(x=>{const b=el('button','',x.name+' '+x.version);b.onclick=()=>scanUrl(x.app);C.appendChild(b)})}
  else $('msg').textContent='Scan started: '+j.started}catch(e){$('msg').textContent=e.message}}
 $('scan').onclick=()=>scanUrl();
-refresh();setInterval(refresh,5000);
+// settings page: the server's options stay untouched in S, edits collect in draft until they are saved
+let draft={},saving=false,note='';
+const SEV=['low','medium','high','critical'],NAME={low:'Low',medium:'Medium',high:'High',critical:'Critical'};
+const opt=k=>k in draft?draft[k]:S.options[k];
+function edit(k,v){note='';if(JSON.stringify(v)==JSON.stringify(S.options[k]))delete draft[k];else draft[k]=v;settings()}
+const every=m=>m%60?'every '+m+' minutes':m==60?'every hour':m==1440?'once a day':'every '+m/60+' hours';
+const outcome=s=>{const at=t=>t!='none'&&SEV.indexOf(s)>=SEV.indexOf(t);return at(opt('block_severity'))?'block':at(opt('warn_severity'))?'warn':'pass'};
+// how many scanned apps have their worst counted vulnerability at each severity
+function worstPerApp(){const n={low:0,medium:0,high:0,critical:0};let apps=0;rows().forEach(x=>{if(!x.r||!x.r.images.length||failed(x.r))return;apps++;
+ const w=Math.max(-1,...x.r.images.flatMap(i=>i.findings).filter(f=>f.fixed||!opt('fixable_only')).map(f=>SEV.indexOf(f.severity)));if(w>=0)n[SEV[w]]++});return apps?n:null}
+function settings(){if(!S||$('settings').hidden)return;
+ document.querySelectorAll('[data-sw]').forEach(i=>i.checked=!!opt(i.dataset.sw));
+ ['warn_severity','block_severity','scanner'].forEach(k=>document.getElementsByName(k).forEach(i=>i.checked=i.value==opt(k)));
+ const auto=opt('auto_scan'),iv=opt('scan_interval_minutes'),I=$('o-interval'),steps=[15,30,60,120,360,720,1440];
+ if(!steps.includes(iv))steps.push(iv);steps.sort((a,b)=>a-b);
+ if(I.dataset.s!=steps.join()){I.dataset.s=steps.join();I.replaceChildren(...steps.map(m=>{const o=el('option','',every(m).replace(/^./,c=>c.toUpperCase()));o.value=m;return o}))}
+ I.value=iv;$('o-arch').value=opt('arch');
+ document.querySelectorAll('[data-dep]').forEach(d=>{d.classList.toggle('off',!auto);d.querySelector('input,select').disabled=!auto});
+ $('n-load').hidden=!auto;
+ $('next').textContent='auto_scan' in draft||'scan_interval_minutes' in draft?(auto?'After you save, the first check runs '+every(iv).replace('every hour','in 1 hour').replace('once a day','in 24 hours').replace('every','in')+'.':'After you save, nothing is scanned unless you start it.')
+  :!auto?'Off. Nothing is scanned unless you start it.':S.next_check*1000>Date.now()?'Next check: '+new Date(S.next_check*1000).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':'A check is running now.';
+ $('outs').replaceChildren(...SEV.map((s,i)=>{const o=outcome(s);return el('span','o '+o+(i?'':' f')+(i==3?' l':''),{pass:'Pass',warn:'Warn',block:'Block'}[o])}));
+ const w=worstPerApp();$('yl').hidden=$('yours').hidden=!w;$('yl').textContent='Scanned apps';
+ if(w)$('yours').replaceChildren(...SEV.map(s=>el('span','n',w[s]?w[s]+(w[s]==1?' app':' apps'):'–')));
+ const W=opt('warn_severity'),B=opt('block_severity');
+ $('n-rule').textContent=B=='none'&&W=='none'?'Vulnerabilities have no effect on the result. Only the permissions selected below can block an app.'
+  :B=='none'?'No vulnerability blocks an app. '+(W=='critical'?'Critical ones':NAME[W]+' and above')+' only cause a warning.'
+  :W!='none'&&SEV.indexOf(W)>=SEV.indexOf(B)?'Blocking starts first, so “Warn from” only affects permissions.':'';
+ $('n-rule').hidden=!$('n-rule').textContent;
+ const shown=new Set(rows().map(x=>x.r&&x.r.slug+'@'+x.r.version)),old=S.outdated.filter(k=>shown.has(k)).length;$('n-old').hidden=!old;
+ $('n-old').textContent=old==1?'1 result was made with other rules and keeps its verdict until you scan that app again.':old+' results were made with other rules and keep their verdicts until you scan those apps again.';
+ const have=opt('blocked_permissions'),P=$('perm'),list=S.permissions.concat(S.options.blocked_permissions.filter(k=>!S.permissions.some(p=>p.key==k)).map(k=>({key:k,title:k,severity:''})));
+ if(P.dataset.s!=list.map(p=>p.key).join()){P.dataset.s=list.map(p=>p.key).join();P.replaceChildren(...['critical','high','medium','low',''].filter(v=>list.some(p=>p.severity==v)).map(v=>{const g=el('fieldset'),t=v?NAME[v]+' risk':'Custom';g.setAttribute('aria-label',t);g.append(el('span','g',t),...list.filter(p=>p.severity==v).map(p=>{const l=el('label'),i=el('input');i.type='checkbox';i.value=p.key;
+  i.onchange=()=>{const c=new Set(opt('blocked_permissions'));i.checked?c.add(p.key):c.delete(p.key);
+   const saved=S.options.blocked_permissions;edit('blocked_permissions',c.size==saved.length&&saved.every(k=>c.has(k))?saved:[...c].sort())};l.append(i,el('span','',p.title));return l}));return g}))}
+ P.querySelectorAll('input').forEach(i=>i.checked=have.includes(i.value));
+ document.querySelectorAll('[data-miss]').forEach(e=>{const m=(e.dataset.miss=='both'?['grype','trivy']:[e.dataset.miss]).filter(n=>!S.backends[n]);e.textContent=m.length?'Not installed: '+m.join(', '):''});
+ const set=S.options.github_token_set,T=$('o-token'),gone=draft.github_token==='';if(T.value!=(draft.github_token||''))T.value=draft.github_token||'';
+ T.placeholder=gone?'Will be removed':set?'Saved, type to replace':'Not set';$('tokdel').hidden=!set||gone;
+ $('tokhint').textContent='Optional. Allows more requests when you look up app repositories on GitHub.';
+ const n=Object.keys(draft).length,bar=$('save');bar.hidden=!n&&!note;bar.classList.toggle('err',note.startsWith('Not saved'));
+ $('smsg').textContent=saving?'Saving…':note||(n==1?'1 unsaved change':n+' unsaved changes');
+ $('undo').hidden=$('dosave').hidden=!n;$('undo').disabled=$('dosave').disabled=saving}
+function show(){const on=location.hash=='#settings',was=!$('settings').hidden;$('home').hidden=on;$('settings').hidden=!on;if(on==was)return;
+ scrollTo(0,0);if(on){settings();$('settitle').focus()}else{note='';$('open').focus()}}
+$('open').onclick=()=>location.hash='settings';$('back').onclick=()=>location.hash='';addEventListener('hashchange',show);
+document.querySelectorAll('[data-sw]').forEach(i=>i.onchange=()=>edit(i.dataset.sw,i.checked));
+['warn_severity','block_severity','scanner'].forEach(k=>document.getElementsByName(k).forEach(i=>i.onchange=()=>edit(k,i.value)));
+$('o-interval').onchange=e=>edit('scan_interval_minutes',+e.target.value);$('o-arch').onchange=e=>edit('arch',e.target.value);
+$('o-token').oninput=e=>{const v=e.target.value.trim();if(v)edit('github_token',v);else{delete draft.github_token;note='';settings()}};
+$('tokdel').onclick=()=>{edit('github_token','');$('o-token').focus()};
+$('undo').onclick=()=>{draft={};note='';settings();$('settitle').focus({preventScroll:true})};
+$('dosave').onclick=async()=>{const sent={...draft};saving=true;note='';settings();
+ try{await api('api/options',sent);for(const k in sent)if(JSON.stringify(draft[k])==JSON.stringify(sent[k]))delete draft[k];note='Saved. The new settings apply now.';await refresh();
+  setTimeout(()=>{if(note.startsWith('Saved')){note='';settings()}},5000)}
+ catch(e){note='Not saved. '+e.message}
+ saving=false;settings()};
+show();refresh();setInterval(refresh,5000);
 </script></body></html>

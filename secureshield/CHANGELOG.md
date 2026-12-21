@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.10
+- New settings page in the panel ("Scan settings"): all options with plain explanations, the effect of the warn and block levels at a glance, and a list of permissions to block. Changes apply right away, without restarting the app.
+- Saving never starts a scan. When you turn background checks on, the first one runs after one full interval. Turning them off also stops a running check before its next app.
+- Automatic installation skips an update that was approved with other rules than the current ones, until it is scanned again.
+- The Configuration tab in Home Assistant shows readable names and descriptions, in English and German.
+
 ## 0.1.9
 - Fix: "View details" no longer closes by itself. The panel rebuilt all cards every 5 seconds; now it only redraws when something changed, and open details stay open.
 - The panel shows each app's own icon (cards, table and pending updates), with the scan status as a small badge on the card. Apps without an icon keep the coloured status symbol.

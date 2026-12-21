@@ -1,0 +1,37 @@
+configuration:
+  scanner:
+    name: "Scanner"
+    description: "Grype ist der Standard. Beide zusammen finden mehr, brauchen aber etwa doppelt so viel Rechenarbeit."
+  arch:
+    name: "Architektur"
+    description: "Welche Variante eines App-Images gescannt wird. Auto nimmt die Architektur dieses Geräts."
+  fixable_only:
+    name: "Schwachstellen ohne Fix ignorieren"
+    description: "Zählt nur Schwachstellen, die ein Update beheben könnte."
+  warn_severity:
+    name: "Warnen ab"
+    description: "Schweregrad, ab dem eine Schwachstelle oder Berechtigung eine Warnung auslöst. None schaltet Warnungen aus."
+  block_severity:
+    name: "Blockieren ab"
+    description: "Schweregrad, ab dem eine Schwachstelle eine App blockiert. None blockiert nie."
+  blocked_permissions:
+    name: "Nie akzeptierte Berechtigungen"
+    description: "Eine App, die eine davon verlangt, wird blockiert. Im SecureShield-Panel stehen sie mit Erklärung unter Scan settings."
+  auto_scan:
+    name: "Updates im Hintergrund prüfen"
+    description: "Scannt anstehende App-Updates. Braucht viel Speicher und CPU und kann ein kleines System zum Hängen bringen."
+  scan_interval_minutes:
+    name: "Prüfintervall in Minuten"
+    description: "15 bis 1440. Wie oft nach neuen Updates gesucht wird."
+  auto_install:
+    name: "Bestandene Updates selbst installieren"
+    description: "Legt ein Backup an und installiert ein Update, sobald es bestanden hat."
+  notify:
+    name: "Bei riskanten Updates benachrichtigen"
+    description: "Schickt eine Benachrichtigung, wenn ein Update eine Warnung bekommt oder blockiert wird."
+  github_token:
+    name: "GitHub-Token"
+    description: "Optional. Erlaubt mehr Anfragen beim Nachschlagen von App-Repositorys auf GitHub."
+  low_resource:
+    name: "Dieses Gerät schonen"
+    description: "Scans laufen auf einem Kern mit niedriger Priorität und begrenztem Speicher."
