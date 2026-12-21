@@ -218,6 +218,12 @@ class Icons(unittest.TestCase):
         self.assertEqual(data, PNG)
         self.assertTrue(u.call_args[0][0].full_url.endswith("/addons/local_demo/icon"))
 
+    def test_own_icon_uses_the_real_slug(self):
+        with mock.patch.object(ha.HA, "_call", return_value={"slug": "local_secureshield"}) as call:
+            _, u = self.fetch("self")
+        call.assert_called_once_with("GET", "/addons/self/info")
+        self.assertTrue(u.call_args[0][0].full_url.endswith("/addons/local_secureshield/icon"))
+
     def test_slug_cannot_leave_the_path(self):
         for bad in ("", "..", "../host", "a/b", "a?x", "a%2fb", "a\n"):
             with self.assertRaises(ValueError):

@@ -68,6 +68,8 @@ class HA:
         """PNG icon of an installed app. The slug ends up in a Supervisor path, so it is checked first."""
         if not SLUG.fullmatch(slug):
             raise ValueError("invalid slug")
+        if slug == "self":  # the icon endpoint does not know "self", only the info endpoint does
+            slug = self._call("GET", "/addons/self/info")["slug"]
         req = urllib.request.Request(BASE + "/addons/%s/icon" % slug,
                                      headers={"Authorization": "Bearer " + self.token})
         with urllib.request.urlopen(req, timeout=15) as r:

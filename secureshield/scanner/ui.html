@@ -82,7 +82,7 @@ pre{white-space:pre-wrap;font-size:12px}
 @media (prefers-reduced-motion:reduce){#settings *{transition:none!important}}
 </style></head><body>
 <main id="home">
-<div class="top"><div class="ico" style="background:#1976d2">&#128737;</div>
+<div class="top"><div class="ico" id="logo" style="background:#1976d2">&#128737;</div>
  <div class="grow"><h1>SecureShield</h1><div class="mut" id="sub"></div></div>
  <button class="primary" id="all">Scan all apps</button>
  <button class="gear" id="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Scan settings</button></div>
@@ -149,6 +149,7 @@ async function api(p,body){const r=await fetch(p,body?{method:'POST',headers:{'C
 const col=sc=>sc==null?'#888':'hsl('+Math.round(120*(1-sc/100))+',62%,40%)';
 const EXP={high:['High exposure','#c62828'],medium:['Medium exposure','#ed8f00'],low:['Low exposure','#2e7d32']};
 const expRank={high:0,medium:1,low:2};
+{const i=el('img','ico');i.alt='';i.onload=()=>$('logo').replaceWith(i);i.src='api/icon?slug=self'}  // the symbol stays if there is no icon
 let S=null,raw='',tab='all',view='cards';
 const openDetails=new Set();  // slugs whose details are open; survives the periodic re-render
 const sevRank=r=>{const k=status(r);return r&&r.score!=null?r.score:k=='bad'?100:k=='failed'?-1:-2};
