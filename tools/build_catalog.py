@@ -15,7 +15,8 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "secureshield"))
 
-from scanner import backends, catalog, images, registry, source  # noqa: E402
+from scanner import backends, catalog, engine, images, registry, source  # noqa: E402
+from scanner.models import rank  # noqa: E402
 
 ARCHES = ("amd64", "aarch64")
 KEEP_VERSIONS = 3  # users do not update on day one, so earlier versions stay in the catalog
@@ -113,7 +114,7 @@ def build(repos, sboms, previous=None, only=None, workers=3, scan=scan):
             key, arch = jobs[job]
             try:
                 entries[key]["images"][arch] = job.result()
-                print("ok     %s %s (%d findings)" % (key, arch, len(entries[key]["images"][arch]["findings"])), flush=True)
+                print("ok     %s %s: %s" % (key, arch, breakdown(entries[key]["images"][arch]["findings"])), flush=True)
             except Exception as ex:
                 before = old.get(key, {}).get("images", {}).get(arch)
                 if before:
@@ -125,6 +126,13 @@ def build(repos, sboms, previous=None, only=None, workers=3, scan=scan):
     entries = {k: entries[k] for k in sorted(entries) if entries[k]["images"]}
     return {"schema": catalog.SCHEMA, "generated_at": int(time.time()), "entries": entries,
             "failed": sorted(failed, key=lambda f: (f["key"], f["arch"]))}, len(jobs)
+
+
+def breakdown(rows):
+    """'12 findings, with a fix: 1 critical, 3 high' for the build log."""
+    fixable = engine.counts([f for f in catalog.unpack(rows) if f["fixed"]])
+    return "%d findings, with a fix: %s" % (len(rows), ", ".join(
+        "%d %s" % (n, sev) for sev, n in sorted(fixable.items(), key=lambda x: -rank(x[0]))) or "none")
 
 
 def prune(sboms, days=30):

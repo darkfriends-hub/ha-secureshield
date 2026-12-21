@@ -12,3 +12,12 @@ jobs:
           python-version: "3.12"
       - run: pip install pyyaml
       - run: python -m unittest discover -s tests -v
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t secureshield secureshield
+      - name: Tools and scanner package work inside the image
+        run: |
+          docker run --rm --entrypoint sh secureshield -c \
+            "cosign version && grype version && python3 -c 'from scanner import catalog, cli, web'"
