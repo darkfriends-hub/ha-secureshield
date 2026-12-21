@@ -1,11 +1,16 @@
 import os
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "secureshield"))
 
-from scanner import backends, engine, images, risk, score, source  # noqa: E402
+from scanner import backends, engine, ha, images, risk, score, source, web  # noqa: E402
 from scanner.gate import Gate  # noqa: E402
 from scanner.store import Store  # noqa: E402
 
@@ -96,6 +101,7 @@ class Verdict(unittest.TestCase):
         r = engine.scan_app(app(), {"scanner": "grype"}, {"grype": boom})
         self.assertEqual(r["verdict"], "warn")
         self.assertTrue(r["errors"])
+        self.assertIsNone(r["score"])
 
     def test_nothing_to_scan(self):
         r = engine.scan_app(app(image=None), {"scanner": "grype"}, fake_runners())
@@ -154,10 +160,6 @@ class GateTests(unittest.TestCase):
             gate.install("demo", "2.0")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Select(unittest.TestCase):
     APPS = [{"origin": "a", "slug": "sa", "name": "A"}, {"origin": "b", "slug": "sb", "name": "B"}]
 
@@ -195,3 +197,53 @@ class Score(unittest.TestCase):
         _, s = score.compute([f], [{"severity": "high", "title": "Privileged"}], True)
         self.assertTrue(any("CVE-9" in x and "no fix" in x for x in s))
         self.assertTrue(any("Privileged" in x for x in s))
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"x" * 20
+
+
+class Icons(unittest.TestCase):
+    def fetch(self, slug, body=PNG):
+        with mock.patch.object(ha.urllib.request, "urlopen") as u:
+            u.return_value.__enter__.return_value.read.return_value = body
+            return ha.HA("t").icon(slug), u
+
+    def test_icon_comes_from_the_supervisor(self):
+        data, u = self.fetch("local_demo")
+        self.assertEqual(data, PNG)
+        self.assertTrue(u.call_args[0][0].full_url.endswith("/addons/local_demo/icon"))
+
+    def test_slug_cannot_leave_the_path(self):
+        for bad in ("", "..", "../host", "a/b", "a?x", "a%2fb", "a\n"):
+            with self.assertRaises(ValueError):
+                self.fetch(bad)
+
+    def test_only_small_png_is_passed_on(self):
+        for body in (b"<svg onload=x>", PNG + b"x" * ha.MAX_ICON):
+            with self.assertRaises(ValueError):
+                self.fetch("demo", body)
+
+    def test_endpoint_serves_png_and_404(self):
+        class FakeGate:
+            class ha:
+                @staticmethod
+                def icon(slug):
+                    if slug != "demo":
+                        raise ValueError("no icon")
+                    return PNG
+        server = ThreadingHTTPServer(("127.0.0.1", 0), web.make_handler(FakeGate, True))
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d/api/icon?slug=" % server.server_port
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(url + "demo&v=1.0") as r:
+            self.assertEqual((r.headers["Content-Type"], r.read()), ("image/png", PNG))
+        with self.assertRaises(urllib.error.HTTPError) as c:
+            opener.open(url + "other")
+        self.assertEqual(c.exception.code, 404)
+        c.exception.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

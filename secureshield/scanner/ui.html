@@ -16,9 +16,12 @@ input{flex:1;min-width:220px;cursor:text}
 .tabs{display:flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
 .tabs button{border:0;border-radius:0;border-right:1px solid var(--bd)}.tabs button:last-child{border-right:0}.tabs button.on{background:var(--bg);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
-.card{border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card{min-width:0;border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .head{display:flex;gap:10px;align-items:center}
 .ico{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;flex:none}
+.appico{position:relative;width:42px;height:42px;flex:none}.appico img{width:100%;height:100%;object-fit:contain;border-radius:10px;display:block}
+.appico .st{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;border:2px solid Canvas;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.mini{width:22px;height:22px;object-fit:contain;border-radius:5px;vertical-align:middle;margin-right:8px}
 .type{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
 .name{font-weight:600;font-size:15px}
 .badges{display:flex;gap:6px;flex-wrap:wrap}
@@ -28,7 +31,7 @@ input{flex:1;min-width:220px;cursor:text}
 .sub{font-size:13px;min-height:2.6em}
 .acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}.acts button{padding:4px 12px}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd)}
-details table{font-size:12px}details{font-size:12.5px}
+details table{font-size:12px}details{font-size:12.5px;overflow-wrap:anywhere}
 pre{white-space:pre-wrap;font-size:12px}
 .later{opacity:.55}
 </style></head><body>
@@ -58,11 +61,24 @@ async function api(p,body){const r=await fetch(p,body?{method:'POST',headers:{'C
 const col=sc=>sc==null?'#888':'hsl('+Math.round(120*(1-sc/100))+',62%,40%)';
 const EXP={high:['High exposure','#c62828'],medium:['Medium exposure','#ed8f00'],low:['Low exposure','#2e7d32']};
 const expRank={high:0,medium:1,low:2};
-let S=null,tab='all',view='cards';
+let S=null,raw='',tab='all',view='cards';
+const openDetails=new Set();  // slugs whose details are open; survives the periodic re-render
+const sevRank=r=>{const k=status(r);return r&&r.score!=null?r.score:k=='bad'?100:k=='failed'?-1:-2};
 const score10=s=>(s/10).toFixed(1).replace(/\.0$/,'');
-function status(r){if(!r||r.score==null)return 'none';return r.verdict=='blocked'?'bad':r.verdict=='warn'?'warn':'ok'}
-function label(r){const k=status(r);return k=='bad'?'Critical threat':k=='warn'?'Risks found':k=='ok'?'Passed':'Not scanned'}
-function details(r){const d=document.createElement('details');d.appendChild(el('summary','mut','View details'));
+// an image no scanner could read: the scan failed, so there is no score (results stored before 0.1.9 still carry one)
+const failed=r=>!!r&&r.images.some(i=>!i.scanners.length);
+function status(r){if(failed(r)&&r.verdict!='blocked')return 'failed';if(!r||(r.score==null&&!failed(r)))return 'none';return r.verdict=='blocked'?'bad':r.verdict=='warn'?'warn':'ok'}
+function label(r){const k=status(r);return k=='bad'?'Critical threat':k=='warn'?'Risks found':k=='ok'?'Passed':k=='failed'?'Scan failed':'Not scanned'}
+const tint=r=>r&&r.score==null&&status(r)=='bad'?'#c62828':col(r&&r.score);
+function iconImg(a,cls){const i=el('img',cls);i.alt='';i.src='api/icon?slug='+encodeURIComponent(a.slug)+'&v='+encodeURIComponent(a.version||'');return i}
+function appIcon(x){const r=x.r,k=status(r),sym=k=='bad'||k=='warn'?'!':k=='ok'?'✓':k=='failed'?'✕':'?';
+ const tile=()=>{const t=el('div','ico',sym);t.style.background=tint(r);return t};
+ if(!x.icon)return tile();
+ const w=el('div','appico'),i=iconImg(x.icon),s=el('span','st',sym);s.style.background=tint(r);
+ i.onerror=()=>w.replaceWith(tile());w.append(i,s);return w}
+function miniIcon(a){const i=iconImg(a,'mini');i.onerror=()=>i.remove();return i}
+function details(r){const d=document.createElement('details');d.open=openDetails.has(r.slug);
+ d.ontoggle=()=>{if(d.isConnected)d.open?openDetails.add(r.slug):openDetails.delete(r.slug)};d.appendChild(el('summary','mut','View details'));
  if(r.reasons.length)d.appendChild(el('div','',r.reasons.join('; ')));
  if(r.permissions.length){const t=el('table');r.permissions.forEach(p=>{const tr=el('tr');tr.append(el('td','',p.severity),el('td','',p.title));t.appendChild(tr)});d.appendChild(el('div','mut','Permissions'));d.appendChild(t)}
  r.images.forEach(i=>{d.appendChild(el('div','mut',i.image+' ('+i.arch+(i.digest?', '+i.digest:'')+') — '+Object.entries(i.counts).map(e=>e[1]+' '+e[0]).join(', ')+' via '+i.scanners.join('+')));
@@ -70,44 +86,46 @@ function details(r){const d=document.createElement('details');d.appendChild(el('
    tr.append(el('td','',f.severity),el('td','',f.id),el('td','',f.pkg+' '+f.version),el('td','',f.fixed?'fix: '+f.fixed:'no fix'),el('td','',f.sources.join('+')));t.appendChild(tr)});d.appendChild(t)});
  r.errors.concat(r.notes).forEach(n=>d.appendChild(el('div','mut',n)));return d}
 function rows(){const latest={};Object.values(S.results).forEach(r=>{if(!latest[r.slug]||latest[r.slug].scanned_at<r.scanned_at)latest[r.slug]=r});
- const out=S.installed.map(a=>({slug:a.slug,name:a.name,version:a.version,r:latest[a.slug]}));
+ const out=S.installed.map(a=>({slug:a.slug,name:a.name,version:a.version,icon:a.icon?a:null,r:latest[a.slug]}));
  Object.values(latest).forEach(r=>{if(!S.installed.some(a=>a.slug==r.slug))out.push({slug:r.slug,name:r.name,version:r.version,r})});return out}
 function scanOne(x){api('api/scan_installed',{slug:x.slug}).then(()=>$('msg').textContent='Scan started: '+x.name).catch(e=>$('msg').textContent=e.message)}
-function card(x){const r=x.r,k=status(r),c=el('div','card');const h=el('div','head');
- const ico=el('div','ico',k=='bad'?'!':k=='warn'?'!':k=='ok'?'✓':'?');ico.style.background=col(r&&r.score);
- const t=el('div','grow');t.append(el('div','type','App'),el('div','name',x.name),el('div','mut','v'+(r?r.version:x.version)));h.append(ico,t);c.appendChild(h);
+function scanButton(x){const busy=S.busy.some(q=>q.startsWith(x.slug+'@')),b=el('button','',busy?'Scanning…':x.r?'Scan again':'Scan');b.disabled=busy;b.onclick=()=>scanOne(x);return b}
+function card(x){const r=x.r,c=el('div','card');const h=el('div','head');
+ const t=el('div','grow');t.append(el('div','type','App'),el('div','name',x.name),el('div','mut','v'+(r?r.version:x.version)));h.append(appIcon(x),t);c.appendChild(h);
  const b=el('div','badges');
- const sp=el('span','pill',r&&r.score!=null?score10(r.score)+' / 10 • '+label(r):'Not scanned');sp.style.background=col(r&&r.score);b.appendChild(sp);
+ const sp=el('span','pill',r&&r.score!=null?score10(r.score)+' / 10 • '+label(r):label(r));sp.style.background=tint(r);b.appendChild(sp);
  if(r&&r.exposure){const e=EXP[r.exposure];const ep=el('span','pill',e[0]);ep.style.background=e[1];b.appendChild(ep)}c.appendChild(b);
- c.appendChild(el('div','sub',r?(r.summary&&r.summary[0]?r.summary[0]:(r.reasons[0]||'')):'This app has not been scanned yet.'));
+ c.appendChild(el('div','sub',failed(r)?'The scan failed, so vulnerabilities are unknown. '+(r.errors[0]||'').slice(0,200):r?(r.summary&&r.summary[0]?r.summary[0]:(r.reasons[0]||'')):'This app has not been scanned yet.'));
  if(r&&r.chips&&r.chips.length){c.appendChild(el('div','mut','Security findings'));const ch=el('div','badges');r.chips.forEach(f=>ch.appendChild(el('span','chip '+f.severity,f.text)));c.appendChild(ch)}
  if(r&&r.summary&&r.summary.length>1)r.summary.slice(1,3).forEach(s=>c.appendChild(el('div','mut',s)));
- const a=el('div','acts');const bt=el('button','',S.busy.some(q=>q.startsWith(x.slug+'@'))?'Scanning…':(r?'Scan again':'Scan'));bt.onclick=()=>scanOne(x);a.appendChild(bt);c.appendChild(a);
+ const a=el('div','acts');a.appendChild(scanButton(x));c.appendChild(a);
  if(r)c.appendChild(details(r));return c}
-function table(list){const t=el('table');const hd=el('tr');['App','Version','Score','Status','Exposure','Top finding'].forEach(h=>hd.appendChild(el('th','',h)));t.appendChild(hd);
- list.forEach(x=>{const r=x.r,tr=el('tr');const sc=el('td','',r&&r.score!=null?score10(r.score)+' / 10':'–');sc.style.color=col(r&&r.score);sc.style.fontWeight='700';
-  tr.append(el('td','',x.name),el('td','',(r?r.version:x.version)),sc,el('td','',label(r)),el('td','',r&&r.exposure?EXP[r.exposure][0]:'–'),el('td','',r&&r.chips&&r.chips[0]?r.chips[0].text:''));
-  tr.style.cursor='pointer';tr.onclick=()=>scanOne(x);t.appendChild(tr)});return t}
+function table(list){const t=el('table');const hd=el('tr');['App','Version','Score','Status','Exposure','Top finding',''].forEach(h=>hd.appendChild(el('th','',h)));t.appendChild(hd);
+ list.forEach(x=>{const r=x.r,tr=el('tr'),nm=el('td');if(x.icon)nm.append(miniIcon(x.icon));nm.append(x.name);const sc=el('td','',r&&r.score!=null?score10(r.score)+' / 10':'–');sc.style.color=col(r&&r.score);sc.style.fontWeight='700';
+  tr.append(nm,el('td','',(r?r.version:x.version)),sc,el('td','',label(r)),el('td','',r&&r.exposure?EXP[r.exposure][0]:'–'),el('td','',r&&r.chips&&r.chips[0]?r.chips[0].text:''));
+  const ac=el('td');ac.appendChild(scanButton(x));tr.appendChild(ac);t.appendChild(tr)});return t}
 function render(){
- const all=rows(),sc=all.filter(x=>x.r&&x.r.score!=null),n=k=>sc.filter(x=>status(x.r)==k).length;
+ const all=rows(),sc=all.filter(x=>x.r&&x.r.score!=null),n=k=>all.filter(x=>status(x.r)==k).length;
  const K=$('kpis');K.replaceChildren();
  [['Total inspected',sc.length+' / '+all.length+' apps',''],['Critical threats',n('bad'),'#c62828'],['Potential risks',n('warn'),'#ed8f00'],['Verified secure',n('ok'),'#2e7d32']].forEach(([l,v,c])=>{const d=el('div','kpi');d.append(el('div','l',l),el('div','v',String(v)));if(c)d.lastChild.style.color=c;K.appendChild(d)});
- const last=Math.max(0,...sc.map(x=>x.r.scanned_at));$('sub').textContent='App security audit · '+all.length+' apps'+(last?' · last scan '+new Date(last*1000).toLocaleString():'')+' · scanner '+S.options.scanner+' · '+(S.backends.grype?'grype ok':'grype missing')+(S.backends.trivy?', trivy ok':'')+' · integrations and dashboard cards: later';
- const filters={all:['All apps',()=>true],threat:['Threats found',x=>status(x.r)=='bad'],exp:['Exposure warning',x=>x.r&&x.r.exposure=='high'],ok:['Passed',x=>status(x.r)=='ok'],none:['Not scanned',x=>status(x.r)=='none']};
+ const last=Math.max(0,...all.map(x=>x.r?x.r.scanned_at:0));$('sub').textContent='App security audit · '+all.length+' apps'+(last?' · last scan '+new Date(last*1000).toLocaleString():'')+' · scanner '+S.options.scanner+' · '+(S.backends.grype?'grype ok':'grype missing')+(S.backends.trivy?', trivy ok':'')+' · integrations and dashboard cards: later';
+ const filters={all:['All apps',()=>true],threat:['Threats found',x=>status(x.r)=='bad'],exp:['Exposure warning',x=>x.r&&x.r.exposure=='high'],ok:['Passed',x=>status(x.r)=='ok'],failed:['Scan failed',x=>status(x.r)=='failed'],none:['Not scanned',x=>status(x.r)=='none']};
  const T=$('tabs');T.replaceChildren();Object.entries(filters).forEach(([k,[l,f]])=>{const b=el('button',k==tab?'on':'',l+' ('+all.filter(f).length+')');b.onclick=()=>{tab=k;render()};T.appendChild(b)});
  let list=all.filter(filters[tab][1]);const so=$('sort').value;
- list.sort((a,b)=>so=='name'?a.name.localeCompare(b.name):so=='exp'?(expRank[a.r&&a.r.exposure]??3)-(expRank[b.r&&b.r.exposure]??3):((b.r&&b.r.score)??-1)-((a.r&&a.r.score)??-1));
+ list.sort((a,b)=>so=='name'?a.name.localeCompare(b.name):so=='exp'?(expRank[a.r&&a.r.exposure]??3)-(expRank[b.r&&b.r.exposure]??3):sevRank(b.r)-sevRank(a.r));
  const L=$('list');L.replaceChildren();
  if(view=='table')L.appendChild(table(list));else{const g=el('div','grid');list.forEach(x=>g.appendChild(card(x)));L.appendChild(g)}
  const P=$('pending');P.replaceChildren();if(!S.pending.length)P.appendChild(el('div','mut','No pending app updates.'));
- S.pending.forEach(p=>{const r=S.results[p.key],row=el('div','bar');row.append(el('b','',p.name),el('span','mut',p.installed+' → '+p.latest),el('span','grow'),el('span','mut',r?label(r)+(r.score!=null?' ('+score10(r.score)+'/10)':''):(S.busy.includes(p.key)?'scanning…':'not scanned')));
+ S.pending.forEach(p=>{const r=S.results[p.key],row=el('div','bar'),ia=S.installed.find(a=>a.slug==p.slug&&a.icon);if(ia)row.append(miniIcon(ia));row.append(el('b','',p.name),el('span','mut',p.installed+' → '+p.latest),el('span','grow'),el('span','mut',r?label(r)+(r.score!=null?' ('+score10(r.score)+'/10)':''):(S.busy.includes(p.key)?'scanning…':'not scanned')));
   const sc=el('button','','Scan again');sc.onclick=()=>api('api/rescan',{slug:p.slug}).catch(e=>$('msg').textContent=e.message);row.appendChild(sc);
   if((r&&r.verdict=='approved')||S.overrides[p.key]){const b=el('button','','Install');b.onclick=()=>inst(p,false);row.appendChild(b)}
   else if(r){const b=el('button','','Install anyway');b.onclick=()=>{if(confirm('Install '+p.name+' '+p.latest+' despite the '+r.verdict+' verdict?'))inst(p,true)};row.appendChild(b)}
   P.appendChild(row)});
  $('log').textContent=S.log.join('\n')}
 async function inst(p,override){try{await api('api/install',{slug:p.slug,version:p.latest,override});$('msg').textContent='Installing '+p.name+'…'}catch(e){$('msg').textContent=e.message}}
-async function refresh(){try{S=await api('api/state');render()}catch(e){$('msg').textContent=e.message}}
+// re-render only when something changed, so clicks, focus and text selection are not lost every 5 seconds
+async function refresh(){try{const s=await api('api/state'),j=JSON.stringify(s);if(j==raw)return;S=s;
+ Object.values(S.results).forEach(r=>{if(failed(r))r.score=null});raw=j;render()}catch(e){$('msg').textContent=e.message}}
 $('sort').onchange=render;
 document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#view button').forEach(x=>x.className=x==b?'on':'');render()});
 $('all').onclick=async()=>{if(!confirm('Scan every installed app, one after another? This uses CPU, memory and network on your Home Assistant host for a while.'))return;try{await api('api/scan_all_installed',{});$('msg').textContent='Scanning all installed apps, one at a time.'}catch(e){$('msg').textContent=e.message}};

@@ -1,8 +1,8 @@
 # SecureShield: status and next steps
 
-Status: 0.1.8. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
+Status: 0.1.9. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
 Design target for the panel: `docs/design-mockup.png`. Done: summary numbers, filter tabs, sorting, cards and table,
-score, exposure badge, finding chips, scan and details. Not done: integrations and dashboard cards (needs code
+score, exposure badge, finding chips, app icons, scan and details. Not done: integrations and dashboard cards (needs code
 analysis), disable/deactivate actions, a type filter.
 
 ## Findings
@@ -11,7 +11,8 @@ analysis), disable/deactivate actions, a type filter.
   GOMEMLIMIT. Recommendation: run scans externally (CLI on a Mac or NAS) and let the panel import and show results.
 - Supervisor does not report an app's image name. The app reads it from the app's own config in its repository.
 - Supervisor store: adding this repository as a custom app repository failed on reload with
-  "Ref 'main' did not resolve to an object" (unproven guess: reftable ref format). It is installed as a local app instead.
+  "Ref 'main' did not resolve to an object" (very likely because this repository uses SHA-256 Git objects,
+  which GitPython cannot resolve; only a new SHA-1 repository would fix that). It is installed as a local app instead.
 
 ## Open
 1. External scan mode: CLI produces JSON, panel imports it (or a small API the CLI posts to).

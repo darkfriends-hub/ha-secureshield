@@ -2,6 +2,7 @@
 import json
 import os
 import threading
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import backends, source
@@ -17,11 +18,13 @@ def make_handler(gate, restrict):
         def log_message(self, fmt, *a):
             print("[web] " + fmt % a, flush=True)
 
-        def _send(self, code, body, ctype="application/json"):
+        def _send(self, code, body, ctype="application/json", cache=None):
             raw = body if isinstance(body, bytes) else json.dumps(body).encode()
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(raw)))
+            if cache:
+                self.send_header("Cache-Control", cache)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
             self.end_headers()
@@ -41,6 +44,13 @@ def make_handler(gate, restrict):
                 self._send(200, open(UI, "rb").read(), "text/html; charset=utf-8")
             elif path == "/api/state":
                 self._send(200, state(gate))
+            elif path == "/api/icon":
+                slug = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("slug", [""])[0]
+                try:
+                    icon = gate.ha.icon(slug)
+                except Exception:
+                    return self._send(404, {"error": "no icon"})
+                self._send(200, icon, "image/png", "private, max-age=86400")
             else:
                 self._send(404, {"error": "not found"})
 

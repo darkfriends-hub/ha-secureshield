@@ -66,7 +66,7 @@ def scan_app(app, opts, runners=None):
     if not results:
         verdict = "unscanned"
         reasons = ["Nothing to scan: " + (notes[0] if notes else "no image")]
-    score, summary = scoring.compute(relevant, perms, bool(results))
+    score, summary = scoring.compute(relevant, perms, scan_ok)  # no score for a failed scan
     return {"score": score, "summary": summary, "chips": scoring.chips(relevant, perms),
             "exposure": risk.exposure(cfg), "name": app["name"], "slug": app["slug"], "version": app["version"], "origin": app.get("origin"),
             "scanned_at": int(time.time()), "verdict": verdict, "reasons": reasons, "permissions": perms,

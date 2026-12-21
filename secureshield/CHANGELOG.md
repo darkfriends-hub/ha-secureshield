@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9
+- Fix: "View details" no longer closes by itself. The panel rebuilt all cards every 5 seconds; now it only redraws when something changed, and open details stay open.
+- The panel shows each app's own icon (cards, table and pending updates), with the scan status as a small badge on the card. Apps without an icon keep the coloured status symbol.
+- Fix: a failed scan is now shown in grey as "Scan failed", with the error and without a score. Before, it got a green score that looked like a clean result. This also corrects results that are already stored.
+- Table view: a scan starts only with its own button, no longer by clicking anywhere on a row.
+
 ## 0.1.8
 - New panel: summary numbers on top, filter tabs, sorting, cards or table view. Each app shows a risk score (0 to 10, green to red), an exposure badge (host network or published ports, Ingress only, none), a short summary and chips for the worst findings and risky permissions.
 - "Scan all apps" scans every installed app one after another, after a confirmation.

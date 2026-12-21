@@ -1,9 +1,12 @@
 """Client for the Supervisor and the Home Assistant Core API proxy (inside a HA app)."""
 import json
 import os
+import re
 import urllib.request
 
 BASE = os.environ.get("SUPERVISOR_URL", "http://supervisor")
+SLUG = re.compile(r"[A-Za-z0-9][-_.A-Za-z0-9]*")
+MAX_ICON = 2 * 1024 * 1024
 
 
 class HA:
@@ -56,8 +59,21 @@ class HA:
         return d
 
     def installed_apps(self):
-        return [{"slug": a["slug"], "name": a.get("name", a["slug"]), "version": a.get("version")}
+        return [{"slug": a["slug"], "name": a.get("name", a["slug"]), "version": a.get("version"),
+                 "icon": bool(a.get("icon"))}
                 for a in self._call("GET", "/addons").get("addons", []) if a.get("installed", True)]
+
+    def icon(self, slug):
+        """PNG icon of an installed app. The slug ends up in a Supervisor path, so it is checked first."""
+        if not SLUG.fullmatch(slug):
+            raise ValueError("invalid slug")
+        req = urllib.request.Request(BASE + "/addons/%s/icon" % slug,
+                                     headers={"Authorization": "Bearer " + self.token})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = r.read(MAX_ICON + 1)
+        if len(data) > MAX_ICON or not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError("not a usable PNG icon")
+        return data
 
     def installed_definition(self, slug):
         """Definition of one installed app at its current version."""
