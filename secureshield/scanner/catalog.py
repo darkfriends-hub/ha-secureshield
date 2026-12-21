@@ -129,6 +129,19 @@ class Catalog:
         entry = ((self.data or {}).get("entries") or {}).get("%s@%s" % (slug, version))
         return entry["images"].get(arch) if entry else None
 
+    def versions(self, slug, arch):
+        """Scanned versions of an app, newest first."""
+        found = [e for e in ((self.data or {}).get("entries") or {}).values() if e["slug"] == slug and arch in e["images"]]
+        return [e["version"] for e in sorted(found, key=lambda e: -e.get("first_seen", 0))]
+
+    def newest(self, arch):
+        """The newest scanned version of every app: {slug: entry}."""
+        out = {}
+        for e in ((self.data or {}).get("entries") or {}).values():
+            if arch in e["images"] and e.get("first_seen", 0) >= out.get(e["slug"], {}).get("first_seen", 0):
+                out[e["slug"]] = e
+        return out
+
     def status(self):
         d = self.data or {}
         age = self.age()

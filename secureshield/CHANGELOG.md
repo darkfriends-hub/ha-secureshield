@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+- "Check an app before you install it" now also takes the name of an app. Suggestions appear while you type, from the app store of your Home Assistant and the catalog. GitHub addresses still work.
+- Each suggestion shows whether the app is in the catalog. If there is no result for an app, the panel says so and why, instead of showing a short error message. That covers apps outside the catalog, versions the catalog does not know yet and a catalog that is off.
+- A wrong GitHub address and too many requests to GitHub now give a readable message.
+
 ## 0.6.0
 - New rating. Before, every official app came out as blocked with a risk of 10 of 10, so the result said nothing. Now the results differ between apps.
 - Each vulnerability counts once per app, no matter how many packages contain it.

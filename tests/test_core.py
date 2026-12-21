@@ -194,6 +194,34 @@ class Select(unittest.TestCase):
             source.select(self.APPS, "x")
 
 
+class OneOfARepository(unittest.TestCase):
+    def ask(self, files, slug):
+        asked = []
+
+        def get(url, token=None):
+            asked.append(url)
+            for path, text in files.items():
+                if url.endswith(path):
+                    return text
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+        with mock.patch.object(source, "_get", get):
+            return source.load("https://github.com/o/r", None, slug), asked
+
+    def test_reads_only_the_folder_of_the_app(self):
+        apps, asked = self.ask({"/HEAD/my_app/config.yaml": "{name: A, slug: my-app, version: '1'}"}, "my-app")
+        self.assertEqual([(a["origin"], a["version"]) for a in apps], [("my_app", "1")])
+        self.assertFalse([u for u in asked if "api.github.com" in u])
+
+    def test_unknown_repository_is_explained(self):
+        with self.assertRaisesRegex(ValueError, "no public repository"):
+            self.ask({}, None)
+
+    def test_offline_fails_at_once(self):
+        with mock.patch.object(source, "_get", side_effect=OSError("offline")) as get, self.assertRaises(OSError):
+            source.load("https://github.com/o/r", None, "x")
+        self.assertEqual(get.call_count, 1)
+
+
 class Score(unittest.TestCase):
     def test_clean_is_zero_and_unscanned_is_none(self):
         self.assertEqual(score.compute([], [], True)[0], 0)

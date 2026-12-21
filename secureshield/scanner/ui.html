@@ -49,6 +49,9 @@ h1:focus{outline:none}
 tr:first-child th{border-top:0;font-size:13px;color:var(--mu);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:18px}td .ico{width:28px;height:28px;font-size:13px;border-radius:7px}
 td .who{display:flex;gap:10px;align-items:center}.link{min-height:0;border:0;background:none;padding:0;font-weight:600;color:inherit;text-align:left}.link:hover{color:var(--ac);text-decoration:underline}td button:not(.link){min-height:34px;padding:3px 12px}
 .look{display:flex;gap:8px;margin-top:12px}.look button{flex:none}
+.sug{list-style:none;margin:8px 0 0;padding:4px;border:1px solid var(--ln);border-radius:10px}.sug li{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:7px;cursor:pointer}.sug li:hover{background:var(--off)}.sug li[aria-selected=true]{background:var(--tint);box-shadow:inset 0 0 0 1px var(--ac)}
+.sug b{display:block;overflow-wrap:anywhere}.sug .mut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pill.info{background:var(--tint);color:var(--tx)}#sugn:not(:empty){margin-top:8px}
+#choose:not(:empty){margin-top:14px}
 .empty{padding:28px 20px;text-align:center}.empty p{margin:0 auto}
 summary{cursor:pointer;font-weight:600;font-size:17px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin:12px 0 0;color:var(--mu);max-height:360px;overflow-y:auto}
 .toast{position:fixed;left:16px;bottom:16px;max-width:min(560px,calc(100vw - 32px));background:var(--sf);border:1px solid var(--ac);border-radius:12px;padding:10px 10px 10px 16px;box-shadow:0 6px 24px #0003;display:flex;gap:12px;align-items:center;z-index:2;overflow-wrap:anywhere}
@@ -113,9 +116,10 @@ dl{display:grid;grid-template-columns:112px 1fr;gap:10px 16px;margin:12px 0 0}dt
  <div class="seg" id="view" role="group" aria-label="View"><button data-v="cards" aria-pressed="true">Cards</button><button data-v="table" aria-pressed="false">Table</button></div>
 </div>
 <div id="list"></div>
-<section class="sec"><header><h2>Check an app before you install it</h2><p>Paste the GitHub address of its repository.</p></header>
-<form class="look" id="look"><input id="url" type="url" required aria-label="Repository address" placeholder="https://github.com/owner/repo"><button id="scan">Look up</button></form>
-<div id="choose"></div></section>
+<section class="sec"><header><h2>Check an app before you install it</h2><p id="lookhint">Type the name of the app and pick it from the list, or paste the GitHub address of its repository.</p></header>
+<form class="look" id="look"><input id="url" type="text" role="combobox" required aria-label="App name or GitHub address" aria-describedby="lookhint" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="App name or https://github.com/owner/repo"><button id="scan">Check</button></form>
+<ul class="sug" id="sug" role="listbox" aria-label="Matching apps" hidden></ul><div class="mut" id="sugn" role="status"></div>
+<div id="choose" aria-live="polite"></div></section>
 <details class="sec"><summary>Activity</summary><pre id="log"></pre></details>
 </main>
 <main id="app" hidden>
@@ -293,10 +297,49 @@ $('sort').onchange=$('exp').onchange=render;
 document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#view button').forEach(x=>x.setAttribute('aria-pressed',x==b));render()});
 $('all').onclick=async()=>{if(!await ask('Scan every installed app?','The apps are scanned one after another. This takes a lot of memory and CPU and can make a small Home Assistant host hang.','Scan all apps'))return;try{await api('api/scan_all_installed',{});say('Scanning all installed apps, one at a time.')}catch(e){oops(e)}};
 $('cat').onclick=async()=>{const b=$('cat');b.disabled=true;say('Downloading and verifying the catalog…');try{const c=await api('api/catalog',{});c.error?say('Catalog update failed: '+c.error,true):say('The catalog is up to date.');refresh()}catch(e){oops(e)}b.disabled=false};
-async function scanUrl(app){const C=$('choose');try{const j=await api('api/scan',{url:$('url').value.trim(),app});C.replaceChildren();
- if(j.choose){C.append(el('p','more','This repository has '+j.choose.length+' apps. Pick the one you want to install.'));j.choose.forEach(x=>{const w=el('div','item'),t=el('div','grow'),b=el('button','','Check');b.setAttribute('aria-label','Check '+x.name);b.onclick=()=>scanUrl(x.app);t.append(el('h3','',x.name),el('div','mut','Version '+x.version));w.append(t,b);C.append(w)})}
- else{await refresh();if(S.results[j.started])location.hash='app/'+encodeURIComponent(j.started);else say('Scanning '+j.started+'. The result appears in the list.')}}catch(e){oops(e)}}
-$('look').onsubmit=e=>{e.preventDefault();scanUrl()};
+// look up one app: a name from the store and the catalog, or a GitHub address
+let names=null,namesAt=0,namesErr='',loading=null,hits=[],pickAt=0,checking=false;
+const isLink=t=>/^https?:\/\//i.test(t)||/(^|\.)github\.com\//i.test(t);
+const fold=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function loadNames(){if(loading||names&&Date.now()-namesAt<6e5)return loading||Promise.resolve();
+ return loading=api('api/apps').then(j=>{namesErr=j.error||'';names=j.apps.map(a=>({...a,n:fold(a.name),k:fold(a.slug.replace(/^[^_]*_/,'')),d:fold(a.description)}));namesAt=namesErr?0:Date.now()}).catch(e=>{namesErr=e.message}).finally(()=>{loading=null})}
+// every word has to match; the beginning of the name counts most, the description least
+function match(text){const q=fold(text);if(!q||!names)return [];const words=q.split(' ');
+ const rate=a=>{if(a.n==q||a.k==q)return 0;if(a.n.startsWith(q)||a.k.startsWith(q))return 1;const has=t=>words.every(w=>(' '+t).includes(' '+w));
+  if(has(a.n)||has(a.k))return 2;if(words.every(w=>a.n.includes(w))||a.k.includes(q))return 3;return has(a.n+' '+a.d)?4:9};
+ return names.map(a=>[rate(a),a]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||y[1].checked-x[1].checked||x[1].name.localeCompare(y[1].name)).map(x=>x[1])}
+function closeSug(){hits=[];$('sug').hidden=true;$('sug').replaceChildren();$('sugn').textContent='';$('url').setAttribute('aria-expanded','false');$('url').removeAttribute('aria-activedescendant')}
+function mark(i){pickAt=i;[...$('sug').children].forEach((o,n)=>o.setAttribute('aria-selected',n==i));$('url').setAttribute('aria-activedescendant','sug'+i);$('sug').children[i].scrollIntoView({block:'nearest'})}
+function suggest(){const text=$('url').value.trim();if(!text||isLink(text))return closeSug();if(!names){closeSug();$('sugn').textContent=namesErr?'':'Loading the app names…';return}
+ const all=match(text);if(!all.length){closeSug();$('sugn').textContent='No app with this name in your app store or the catalog.';return}
+ hits=all.slice(0,8);$('sug').replaceChildren(...hits.map((a,i)=>{const o=el('li'),w=el('div','grow');o.id='sug'+i;o.setAttribute('role','option');
+  w.append(el('b','',a.name),el('div','mut',[a.installed?'Installed':'',a.repository,a.description].filter(Boolean).join(' · ')));o.append(w,el('span','pill '+(a.checked?'info':'off0'),a.checked?'In the catalog':'Not in the catalog'));
+  o.onmousedown=e=>e.preventDefault();o.onclick=()=>choose(a);return o}));
+ $('sug').hidden=false;$('url').setAttribute('aria-expanded','true');$('sugn').textContent=all.length>8?'8 of '+all.length+' matches. Keep typing to narrow it down.':(all.length==1?'1 match.':all.length+' matches.');mark(0)}
+function answer(title,text){const w=el('div','item'),t=el('div','grow');t.append(el('h3','',title),el('p','',text));w.append(t);$('choose').replaceChildren(w)}
+function notKnown(u){const v=u.version?' '+u.version:'',title='No result for '+u.name+v;
+ if(!u.catalog)return answer(title,'The central catalog is switched off, so SecureShield cannot check this app. You can turn it on in the scan settings.');
+ if(!u.apps)return answer(title,'No catalog has been downloaded yet, so SecureShield cannot check any app. Choose “Update catalog” at the top and try again.');
+ if(u.versions.length)return answer(title,'The catalog knows version '+u.versions.join(', ')+', but not this one. New versions of official apps are usually added within a day.');
+ answer(title,'This app is not in the catalog, so SecureShield does not know whether it has vulnerabilities. That does not mean it is safe or unsafe. The catalog covers '+plural(u.apps,'official Home Assistant app')+'.')}
+async function lookup(path,body){if(checking)return;checking=true;closeSug();const b=$('scan'),C=$('choose');b.disabled=true;b.textContent='Checking…';
+ try{const j=await api(path,body);C.replaceChildren();
+  if(j.choose){C.append(el('p','more','This repository has '+j.choose.length+' apps. Pick the one you want to install.'));j.choose.forEach(x=>{const w=el('div','item'),t=el('div','grow'),b=el('button','','Check');b.setAttribute('aria-label','Check '+x.name);b.onclick=()=>lookup(path,{...body,app:x.app});t.append(el('h3','',x.name),el('div','mut','Version '+x.version));w.append(t,b);C.append(w)})}
+  else if(j.unknown)notKnown(j.unknown);
+  else{await refresh();if(S.results[j.started])location.hash='app/'+encodeURIComponent(j.started);else say('Scanning '+j.started+'. The result appears in the list.')}
+ }catch(e){answer('The check did not work',e.message)}
+ checking=false;b.disabled=false;b.textContent='Check'}
+function choose(a){$('url').value=a.name;return lookup('api/check',{slug:a.slug})}
+$('url').onfocus=()=>{loadNames().then(()=>{if(document.activeElement==$('url')&&!checking&&$('sug').hidden&&!$('choose').childElementCount)suggest()})};
+$('url').oninput=()=>{$('choose').replaceChildren();suggest();if(!names)loadNames().then(()=>{if(!checking)suggest()})};
+$('url').onblur=closeSug;
+$('url').onkeydown=e=>{if(e.isComposing)return;if(e.key=='Escape'&&hits.length){e.preventDefault();closeSug()}
+ else if(e.key=='ArrowDown'||e.key=='ArrowUp'){if(!hits.length){suggest();if(hits.length)e.preventDefault();return}e.preventDefault();mark((pickAt+(e.key=='ArrowDown'?1:hits.length-1))%hits.length)}};
+$('look').onsubmit=async e=>{e.preventDefault();const text=$('url').value.trim();if(!text||checking)return;if(isLink(text))return lookup('api/scan',{url:text});
+ if(hits.length)return choose(hits[pickAt]);
+ await loadNames();if($('url').value.trim()!=text||checking)return;
+ const all=match(text),same=all.filter(a=>a.n==fold(text));if(same.length==1||all.length==1)return choose(same[0]||all[0]);if(all.length){$('url').focus();return suggest()}
+ closeSug();answer('No app called “'+text+'” found',!names?'The app names could not be loaded. Paste the GitHub address of the app instead. ('+namesErr+')':(namesErr?'The app store of Home Assistant did not answer, so only the catalog was searched. ':'It is neither in the app store of your Home Assistant nor in the catalog. ')+'If the app comes from another repository, paste its GitHub address.')};
 // settings page: the server's options stay untouched in S, edits collect in draft until they are saved
 let draft={},saving=false,note='';
 const opt=k=>k in draft?draft[k]:S.options[k];

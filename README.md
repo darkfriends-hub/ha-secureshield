@@ -29,7 +29,8 @@ the card says how many in the base image were left out.
 
 ## What it does
 
-- **Check before installing:** paste the URL of an app repository (GitHub). SecureShield reads each app's
+- **Check before installing:** type the name of an app and pick it from the suggestions (all apps in the store of your
+  Home Assistant), or paste the URL of an app repository (GitHub). SecureShield reads the app's
   `config.yaml` and looks up exactly that version in the catalog. It also lists risky permissions
   (`docker_api`, `full_access`, `privileged`, `host_network`, AppArmor off and more).
 - **Gate for updates:** pending app updates are compared with the catalog automatically. Each version gets a verdict

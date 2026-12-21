@@ -68,6 +68,21 @@ class HA:
                  "icon": bool(a.get("icon"))}
                 for a in self._call("GET", "/addons").get("addons", []) if a.get("installed", True)]
 
+    def store_apps(self):
+        """Every app Home Assistant offers for installation, from all repositories the user added."""
+        d = self._call("GET", "/store")
+        repos = {r["slug"]: r.get("name") or r["slug"] for r in d.get("repositories", [])}
+        return [{"slug": a["slug"], "name": a.get("name") or a["slug"], "description": a.get("description") or "",
+                 "version": a.get("version_latest") or "", "repository": repos.get(a.get("repository"), a.get("repository") or ""),
+                 "installed": bool(a.get("installed"))} for a in d.get("addons", [])]
+
+    def store_app(self, slug):
+        """The app as the store offers it, without its image name."""
+        if not SLUG.fullmatch(slug):
+            raise ValueError("invalid slug")
+        info = self._call("GET", "/store/addons/%s" % slug)
+        return {"slug": slug, "name": info.get("name") or slug, "latest": info.get("version_latest") or "", "info": info}
+
     def icon(self, slug):
         """PNG icon of an installed app. The slug ends up in a Supervisor path, so it is checked first."""
         if not SLUG.fullmatch(slug):

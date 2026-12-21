@@ -1,6 +1,6 @@
 # SecureShield: status and next steps
 
-Status: 0.6.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
+Status: 0.7.0. See `secureshield/CHANGELOG.md` for the history and `README.md` for usage and limits.
 The panel (`scanner/ui.html`) has three views: overview, app details (`#app/<slug>@<version>`) and settings. All share one
 look: colours as tokens in `:root`, green, amber and red only for what the rules do (pass, warn, block), grey for unknown.
 It replaces the first design target, `docs/design-mockup.png`. Done: result counts that filter the list, sorting, cards
@@ -18,6 +18,10 @@ analysis), disable/deactivate actions.
   "Ref 'main' did not resolve to an object", very likely because the repository used SHA-256 Git objects, which
   GitPython cannot resolve. Since 2026-12-21 the repository uses SHA-1 (the old one is kept as
   `ha-secureshield-sha256`). Adding it to the store has not been tested since. It is installed as a local app.
+
+- "Check an app before you install it" suggests names from the Supervisor store (`GET /store`, every repository the user
+  added) plus the catalog, loaded once the field gets focus. Only official apps can have a result; for others the panel
+  says that nothing is known. The store does not report all permissions, so those are read from the app's config on GitHub.
 
 ## App image
 - `.github/workflows/image.yml` builds amd64 and arm64 and publishes `ghcr.io/darkfriends-hub/ha-secureshield:<version>`

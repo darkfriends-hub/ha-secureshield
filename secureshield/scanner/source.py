@@ -45,17 +45,23 @@ def _app(cfg, build, origin):
             "version": str(cfg.get("version") or ""), "config": cfg, "build": build, "origin": origin}
 
 
-def from_github(url, token=None):
+def from_github(url, token=None, slug=None):
+    """Every app of a repository, or only the one with this slug, which needs far fewer requests if its folder has
+    the same name."""
     owner, repo, ref = parse_github(url)
     api = "https://api.github.com/repos/%s/%s" % (owner, repo)
-    if not ref:
+    if not ref and not slug:
         ref = json.loads(_get(api, token))["default_branch"]
-    raw = "https://raw.githubusercontent.com/%s/%s/%s/" % (owner, repo, ref)
+    raw = "https://raw.githubusercontent.com/%s/%s/%s/" % (owner, repo, ref or "HEAD")
 
     def fetch(path):
         try:
             return _get(raw + path, token)
+        except urllib.error.HTTPError:
+            return None
         except Exception:
+            if slug:  # offline: do not wait for every other file name as well
+                raise
             return None
 
     def read_app(folder):
@@ -67,6 +73,13 @@ def from_github(url, token=None):
                     b = fetch(folder + "build.yaml") or fetch(folder + "build.yml")
                     return cfg, (yaml.safe_load(b) if b else None)
         return None
+
+    if slug:
+        for folder in dict.fromkeys((slug, slug.replace("-", "_"), slug.replace("_", "-"))):
+            found = read_app(folder + "/")
+            if found and str(found[0].get("slug")) == slug:
+                return [_app(found[0], found[1], folder)]
+        return [a for a in from_github(url, token) if a["slug"] == slug]
 
     apps = []
     root = read_app("")
@@ -127,7 +140,15 @@ class ChooseApp(Exception):
         self.apps = apps
 
 
-def load(spec, token=None):
+def load(spec, token=None, slug=None):
     if os.path.isdir(spec):
-        return from_path(spec)
-    return from_github(spec, token)
+        return [a for a in from_path(spec) if not slug or a["slug"] == slug]
+    try:
+        return from_github(spec, token, slug)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            raise ValueError("GitHub has no public repository at that address")
+        if e.code in (403, 429):
+            raise ValueError("GitHub refused the request, probably because of too many requests. Try again later or set a "
+                             "GitHub token in the settings.")
+        raise
