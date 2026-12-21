@@ -37,7 +37,7 @@ pre{white-space:pre-wrap;font-size:12px}
 </style></head><body>
 <div class="top"><div class="ico" id="logo" style="background:#1976d2">&#128737;</div>
  <div class="grow"><h1>SecureShield</h1><div class="mut" id="sub"></div></div>
- <button class="primary" id="all">Scan all apps</button></div>
+ <button id="cat">Update catalog</button><button class="primary" id="all">Scan all apps</button></div>
 <div class="kpis" id="kpis"></div>
 <div class="bar">
  <div class="tabs" id="tabs"></div><span class="grow"></span>
@@ -69,7 +69,7 @@ const score10=s=>(s/10).toFixed(1).replace(/\.0$/,'');
 // an image no scanner could read: the scan failed, so there is no score (results stored before 0.1.9 still carry one)
 const failed=r=>!!r&&r.images.some(i=>!i.scanners.length);
 function status(r){if(failed(r)&&r.verdict!='blocked')return 'failed';if(!r||(r.score==null&&!failed(r)))return 'none';return r.verdict=='blocked'?'bad':r.verdict=='warn'?'warn':'ok'}
-function label(r){const k=status(r);return k=='bad'?'Critical threat':k=='warn'?'Risks found':k=='ok'?'Passed':k=='failed'?'Scan failed':'Not scanned'}
+function label(r){const k=status(r);return k=='bad'?'Critical threat':k=='warn'?'Risks found':k=='ok'?'Passed':k=='failed'?'Scan failed':'Not checked'}
 const tint=r=>r&&r.score==null&&status(r)=='bad'?'#c62828':col(r&&r.score);
 function iconImg(a,cls){const i=el('img',cls);i.alt='';i.src='api/icon?slug='+encodeURIComponent(a.slug)+'&v='+encodeURIComponent(a.version||'');return i}
 function appIcon(x){const r=x.r,k=status(r),sym=k=='bad'||k=='warn'?'!':k=='ok'?'✓':k=='failed'?'✕':'?';
@@ -96,29 +96,32 @@ function card(x){const r=x.r,c=el('div','card');const h=el('div','head');
  const b=el('div','badges');
  const sp=el('span','pill',r&&r.score!=null?score10(r.score)+' / 10 • '+label(r):label(r));sp.style.background=tint(r);b.appendChild(sp);
  if(r&&r.exposure){const e=EXP[r.exposure];const ep=el('span','pill',e[0]);ep.style.background=e[1];b.appendChild(ep)}c.appendChild(b);
- c.appendChild(el('div','sub',failed(r)?'The scan failed, so vulnerabilities are unknown. '+(r.errors[0]||'').slice(0,200):r?(r.summary&&r.summary[0]?r.summary[0]:(r.reasons[0]||'')):'This app has not been scanned yet.'));
+ c.appendChild(el('div','sub',failed(r)?'The scan failed, so vulnerabilities are unknown. '+(r.errors[0]||'').slice(0,200):r?(r.summary&&r.summary[0]?r.summary[0]:(r.reasons[0]||'')):S.options.local_scan?'This app has not been scanned yet.':'Not in the catalog, so vulnerabilities are unknown.'));
  if(r&&r.chips&&r.chips.length){c.appendChild(el('div','mut','Security findings'));const ch=el('div','badges');r.chips.forEach(f=>ch.appendChild(el('span','chip '+f.severity,f.text)));c.appendChild(ch)}
  if(r&&r.summary&&r.summary.length>1)r.summary.slice(1,3).forEach(s=>c.appendChild(el('div','mut',s)));
- const a=el('div','acts');a.appendChild(scanButton(x));c.appendChild(a);
+ if(r)c.appendChild(el('div','mut',(r.source=='catalog'?'Catalog result from ':'Scanned here ')+new Date(r.scanned_at*1000).toLocaleString()));
+ if(S.options.local_scan){const a=el('div','acts');a.appendChild(scanButton(x));c.appendChild(a)}
  if(r)c.appendChild(details(r));return c}
 function table(list){const t=el('table');const hd=el('tr');['App','Version','Score','Status','Exposure','Top finding',''].forEach(h=>hd.appendChild(el('th','',h)));t.appendChild(hd);
  list.forEach(x=>{const r=x.r,tr=el('tr'),nm=el('td');if(x.icon)nm.append(miniIcon(x.icon));nm.append(x.name);const sc=el('td','',r&&r.score!=null?score10(r.score)+' / 10':'–');sc.style.color=col(r&&r.score);sc.style.fontWeight='700';
   tr.append(nm,el('td','',(r?r.version:x.version)),sc,el('td','',label(r)),el('td','',r&&r.exposure?EXP[r.exposure][0]:'–'),el('td','',r&&r.chips&&r.chips[0]?r.chips[0].text:''));
-  const ac=el('td');ac.appendChild(scanButton(x));tr.appendChild(ac);t.appendChild(tr)});return t}
+  const ac=el('td');if(S.options.local_scan)ac.appendChild(scanButton(x));tr.appendChild(ac);t.appendChild(tr)});return t}
+function catalogText(){const c=S.catalog;if(!c)return ' · catalog off';const when=c.generated_at?' · catalog from '+new Date(c.generated_at*1000).toLocaleString()+(c.stale?' (outdated)':''):' · no catalog yet';return when+(c.error?' · catalog update failed: '+c.error:'')}
 function render(){
+ $('all').hidden=!S.options.local_scan;$('cat').hidden=!S.catalog;
  const all=rows(),sc=all.filter(x=>x.r&&x.r.score!=null),n=k=>all.filter(x=>status(x.r)==k).length;
  const K=$('kpis');K.replaceChildren();
  [['Total inspected',sc.length+' / '+all.length+' apps',''],['Critical threats',n('bad'),'#c62828'],['Potential risks',n('warn'),'#ed8f00'],['Verified secure',n('ok'),'#2e7d32']].forEach(([l,v,c])=>{const d=el('div','kpi');d.append(el('div','l',l),el('div','v',String(v)));if(c)d.lastChild.style.color=c;K.appendChild(d)});
- const last=Math.max(0,...all.map(x=>x.r?x.r.scanned_at:0));$('sub').textContent='App security audit · '+all.length+' apps'+(last?' · last scan '+new Date(last*1000).toLocaleString():'')+' · scanner '+S.options.scanner+' · '+(S.backends.grype?'grype ok':'grype missing')+(S.backends.trivy?', trivy ok':'')+' · integrations and dashboard cards: later';
- const filters={all:['All apps',()=>true],threat:['Threats found',x=>status(x.r)=='bad'],exp:['Exposure warning',x=>x.r&&x.r.exposure=='high'],ok:['Passed',x=>status(x.r)=='ok'],failed:['Scan failed',x=>status(x.r)=='failed'],none:['Not scanned',x=>status(x.r)=='none']};
+ const last=Math.max(0,...all.map(x=>x.r?x.r.scanned_at:0));$('sub').textContent='App security audit · '+all.length+' apps'+catalogText()+(S.options.local_scan?' · local scans on ('+S.options.scanner+')':'')+(last?' · last scan '+new Date(last*1000).toLocaleString():'')+' · integrations and dashboard cards: later';
+ const filters={all:['All apps',()=>true],threat:['Threats found',x=>status(x.r)=='bad'],exp:['Exposure warning',x=>x.r&&x.r.exposure=='high'],ok:['Passed',x=>status(x.r)=='ok'],failed:['Scan failed',x=>status(x.r)=='failed'],none:['Not checked',x=>status(x.r)=='none']};
  const T=$('tabs');T.replaceChildren();Object.entries(filters).forEach(([k,[l,f]])=>{const b=el('button',k==tab?'on':'',l+' ('+all.filter(f).length+')');b.onclick=()=>{tab=k;render()};T.appendChild(b)});
  let list=all.filter(filters[tab][1]);const so=$('sort').value;
  list.sort((a,b)=>so=='name'?a.name.localeCompare(b.name):so=='exp'?(expRank[a.r&&a.r.exposure]??3)-(expRank[b.r&&b.r.exposure]??3):sevRank(b.r)-sevRank(a.r));
  const L=$('list');L.replaceChildren();
  if(view=='table')L.appendChild(table(list));else{const g=el('div','grid');list.forEach(x=>g.appendChild(card(x)));L.appendChild(g)}
  const P=$('pending');P.replaceChildren();if(!S.pending.length)P.appendChild(el('div','mut','No pending app updates.'));
- S.pending.forEach(p=>{const r=S.results[p.key],row=el('div','bar'),ia=S.installed.find(a=>a.slug==p.slug&&a.icon);if(ia)row.append(miniIcon(ia));row.append(el('b','',p.name),el('span','mut',p.installed+' → '+p.latest),el('span','grow'),el('span','mut',r?label(r)+(r.score!=null?' ('+score10(r.score)+'/10)':''):(S.busy.includes(p.key)?'scanning…':'not scanned')));
-  const sc=el('button','','Scan again');sc.onclick=()=>api('api/rescan',{slug:p.slug}).catch(e=>$('msg').textContent=e.message);row.appendChild(sc);
+ S.pending.forEach(p=>{const r=S.results[p.key],row=el('div','bar'),ia=S.installed.find(a=>a.slug==p.slug&&a.icon);if(ia)row.append(miniIcon(ia));row.append(el('b','',p.name),el('span','mut',p.installed+' → '+p.latest),el('span','grow'),el('span','mut',r?label(r)+(r.score!=null?' ('+score10(r.score)+'/10)':''):(S.busy.includes(p.key)?'scanning…':'not checked')));
+  if(S.options.local_scan){const sc=el('button','','Scan again');sc.onclick=()=>api('api/rescan',{slug:p.slug}).catch(e=>$('msg').textContent=e.message);row.appendChild(sc)}
   if((r&&r.verdict=='approved')||S.overrides[p.key]){const b=el('button','','Install');b.onclick=()=>inst(p,false);row.appendChild(b)}
   else if(r){const b=el('button','','Install anyway');b.onclick=()=>{if(confirm('Install '+p.name+' '+p.latest+' despite the '+r.verdict+' verdict?'))inst(p,true)};row.appendChild(b)}
   P.appendChild(row)});
@@ -130,9 +133,10 @@ async function refresh(){try{const s=await api('api/state'),j=JSON.stringify(s);
 $('sort').onchange=render;
 document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#view button').forEach(x=>x.className=x==b?'on':'');render()});
 $('all').onclick=async()=>{if(!confirm('Scan every installed app, one after another? This uses CPU, memory and network on your Home Assistant host for a while.'))return;try{await api('api/scan_all_installed',{});$('msg').textContent='Scanning all installed apps, one at a time.'}catch(e){$('msg').textContent=e.message}};
+$('cat').onclick=async()=>{const b=$('cat');b.disabled=true;$('msg').textContent='Downloading and verifying the catalog…';try{const c=await api('api/catalog',{});$('msg').textContent=c.error?'Catalog update failed: '+c.error:'Catalog is up to date.';refresh()}catch(e){$('msg').textContent=e.message}b.disabled=false};
 async function scanUrl(app){try{const j=await api('api/scan',{url:$('url').value,app});const C=$('choose');C.replaceChildren();
  if(j.choose){$('msg').textContent='This repository has several apps. Pick the one you want to install:';j.choose.forEach(x=>{const b=el('button','',x.name+' '+x.version);b.onclick=()=>scanUrl(x.app);C.appendChild(b)})}
- else $('msg').textContent='Scan started: '+j.started}catch(e){$('msg').textContent=e.message}}
+ else{$('msg').textContent='Checking '+j.started;refresh()}}catch(e){$('msg').textContent=e.message}}
 $('scan').onclick=()=>scanUrl();
 refresh();setInterval(refresh,5000);
 </script></body></html>

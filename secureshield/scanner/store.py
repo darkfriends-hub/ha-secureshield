@@ -27,6 +27,20 @@ class Store:
             self.data["results"][key] = result
             self.save()
 
+    def replace_catalog_results(self, fresh):
+        """Swap in the results from the current catalog. Results of an earlier catalog go away,
+        a scan made on this device stays unless the catalog result is newer."""
+        with self.lock:
+            old = self.data["results"]
+            new = {k: r for k, r in old.items() if r.get("source") != "catalog"}
+            for k, r in fresh.items():
+                mine = new.get(k)
+                if not mine or mine.get("score") is None or mine["scanned_at"] < r["scanned_at"]:
+                    new[k] = r
+            if new != old:
+                self.data["results"] = new
+                self.save()
+
     def result(self, key):
         return self.data["results"].get(key)
 

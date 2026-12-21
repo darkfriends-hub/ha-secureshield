@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+- New: scan results now come from a central, signed catalog. GitHub Actions scans the official Home Assistant apps daily; SecureShield downloads the whole catalog, checks its signature and compares it locally with your apps. Your app list is not sent anywhere, and your system does no scanning.
+- Changed: scanning on this device is off by default, because it can overload systems with little memory. Turn it on with the new option `local_scan`. Apps that are not in the catalog are shown as "Not checked".
+- Before an update approved by the catalog is installed, SecureShield checks that the image is still the one that was scanned.
+- A catalog older than 7 days is marked as outdated and no longer approves updates.
+
 ## 0.1.9
 - Fix: "View details" no longer closes by itself. The panel rebuilt all cards every 5 seconds; now it only redraws when something changed, and open details stay open.
 - The panel shows each app's own icon (cards, table and pending updates), with the scan status as a small badge on the card. Apps without an icon keep the coloured status symbol.
