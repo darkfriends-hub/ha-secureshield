@@ -6,6 +6,7 @@ import subprocess
 import threading
 import time
 
+from . import log
 from .models import norm_sev
 
 
@@ -49,7 +50,7 @@ def _run(cmd, timeout):
                 del tail[:-20]
                 if time.time() - last > 10:  # progress bars are noisy: one line per 10 s
                     last = time.time()
-                    print("[%s] %s" % (tool, line[-200:]), flush=True)
+                    log.say(tool, line[-200:])
 
     def pump_out():
         out.append(p.stdout.read())

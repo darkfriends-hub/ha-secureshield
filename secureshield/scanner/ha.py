@@ -2,8 +2,12 @@
 import json
 import os
 import re
+import threading
+import time
 import urllib.error
 import urllib.request
+
+from . import log
 
 BASE = os.environ.get("SUPERVISOR_URL", "http://supervisor")
 SLUG = re.compile(r"[A-Za-z0-9][-_.A-Za-z0-9]*")
@@ -49,7 +53,7 @@ class HA:
             hit = [a for a in source.load(url, os.environ.get("GITHUB_TOKEN") or None)
                    if a["slug"] == p["slug"].split("_", 1)[-1]]
         except Exception as e:
-            print("[ha] could not read app config from its repository: %s" % e, flush=True)
+            log.say("ha", "could not read app config from its repository: %s" % e)
             return d
         if hit:
             cfg = dict(d["config"])
@@ -127,9 +131,41 @@ class HA:
         try:
             return self._call("GET", "/addons/self/options/config")
         except Exception as e:
-            print("[ha] settings saved, but could not read them back: %s" % e, flush=True)
+            log.say("ha", "settings saved, but could not read them back: %s" % e)
             return None
 
     def notify(self, title, message, nid):
         self._call("POST", "/core/api/services/persistent_notification/create",
                    {"title": title, "message": message, "notification_id": nid})
+
+
+class AppList:
+    """Installed apps and pending updates for the panel, which asks every few seconds. The Supervisor is asked at most
+    twice a minute. Only for display: scans and installs always read the current state."""
+    TTL, RETRY = 30, 5
+
+    def __init__(self, ha):
+        self.ha, self.lock = ha, threading.Lock()
+        self.value, self.until, self.changes, self.problem = ([], []), 0, 0, None
+
+    def get(self):
+        """(installed, pending), both empty while the Supervisor does not answer."""
+        with self.lock:  # several open panels share one request
+            if time.monotonic() < self.until:
+                return self.value
+            changes, problem = self.changes, None
+            try:
+                self.value = self.ha.installed_apps(), self.ha.pending_apps()
+            except Exception as e:
+                self.value, problem = ([], []), str(e)
+            if problem and problem != self.problem:  # once, not on every retry
+                log.say("ha", "could not read the app list: %s" % problem)
+            self.problem = problem
+            # an install that finished meanwhile makes this answer old already
+            fresh = self.RETRY if problem else self.TTL
+            self.until = time.monotonic() + fresh if changes == self.changes else 0
+            return self.value
+
+    def forget(self):
+        self.changes += 1
+        self.until = 0

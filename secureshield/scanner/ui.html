@@ -294,5 +294,8 @@ $('dosave').onclick=async()=>{const sent={...draft};saving=true;note='';settings
   setTimeout(()=>{if(note.startsWith('Saved')){note='';settings()}},5000)}
  catch(e){note='Not saved. '+e.message}
  saving=false;settings()};
-show();refresh();setInterval(refresh,5000);
+show();refresh();
+// a panel in a background tab does not poll; it catches up as soon as it is visible again
+setInterval(()=>{if(!document.hidden)refresh()},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 </script></body></html>

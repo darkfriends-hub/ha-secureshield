@@ -1,3 +1,4 @@
+import contextlib
 import io
 import json
 import os
@@ -15,7 +16,7 @@ import yaml
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "secureshield"))
 
-from scanner import backends, engine, ha, images, options, risk, score, source, web  # noqa: E402
+from scanner import backends, engine, ha, images, log, options, risk, score, source, web  # noqa: E402
 from scanner.gate import Gate  # noqa: E402
 from scanner.store import Store  # noqa: E402
 
@@ -299,6 +300,91 @@ class Options(unittest.TestCase):
         pub = options.public({"github_token": "ghp_x"})
         self.assertNotIn("ghp_x", json.dumps(pub))
         self.assertTrue(pub["github_token_set"])
+
+
+class Log(unittest.TestCase):
+    def output(self, call, *a):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            call(*a)
+        return out.getvalue()
+
+    def test_line_has_date_and_time(self):
+        self.assertRegex(self.output(log.say, "gate", "hi"), r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \[gate\] hi\n$")
+
+    def test_foreign_page_becomes_one_short_line(self):
+        out = self.output(log.say, "ha", "<html>\n\x1b[31m<img src='" + "A" * 9000)
+        self.assertEqual(out.count("\n"), 1)
+        self.assertLess(len(out), 600)
+        self.assertNotIn("\x1b", out)
+
+    def test_nothing_bypasses_the_timestamp(self):
+        for name in os.listdir(os.path.join(APP_DIR, "scanner")):
+            if name.endswith(".py") and name not in ("log.py", "cli.py"):  # the CLI prints its result
+                self.assertNotIn("print(", read("scanner", name).replace("traceback.print_exc(", ""), name)
+
+    def test_only_failed_reads_and_actions_are_logged(self):
+        gate = Gate(Store(os.path.join(tempfile.mkdtemp(), "s.json")), {}, mock.Mock(
+            installed_apps=lambda: [], pending_apps=lambda: []))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), web.make_handler(gate, True))
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+        def ask(path, data=None):
+            req = urllib.request.Request("http://127.0.0.1:%d%s" % (server.server_port, path), data=data,
+                                         headers={"Content-Type": "application/json"})
+            try:
+                opener.open(req).close()
+            except urllib.error.HTTPError as e:
+                e.close()
+        self.assertEqual(self.output(ask, "/api/state"), "")
+        self.assertIn('"GET /nope HTTP/1.1" 404', self.output(ask, "/nope"))
+        self.assertIn('"POST /api/nope HTTP/1.1" 400', self.output(ask, "/api/nope", b"{}"))
+
+
+class AppListTests(unittest.TestCase):
+    def make(self):
+        sup = mock.Mock()
+        sup.installed_apps.return_value, sup.pending_apps.return_value = [{"slug": "a"}], []
+        return sup, ha.AppList(sup)
+
+    def test_repeated_polls_ask_once_until_the_time_is_up(self):
+        sup, apps = self.make()
+        with mock.patch.object(ha.time, "monotonic", return_value=100) as now:
+            for _ in range(5):
+                self.assertEqual(apps.get(), ([{"slug": "a"}], []))
+            self.assertEqual(sup.installed_apps.call_count, 1)
+            now.return_value = 131
+            apps.get()
+        self.assertEqual(sup.installed_apps.call_count, 2)
+
+    def test_answer_from_before_an_install_is_not_kept(self):
+        sup, apps = self.make()
+        sup.pending_apps.side_effect = lambda: apps.forget() or []
+        apps.get()
+        apps.get()
+        self.assertEqual(sup.installed_apps.call_count, 2)
+
+    def test_failure_is_logged_once_and_retried_soon(self):
+        sup, apps = self.make()
+        sup.installed_apps.side_effect = OSError("down")
+        with contextlib.redirect_stdout(io.StringIO()) as out, \
+                mock.patch.object(ha.time, "monotonic", return_value=100) as now:
+            self.assertEqual(apps.get(), ([], []))
+            now.return_value = 106
+            apps.get()
+            sup.installed_apps.side_effect = None
+            now.return_value = 112
+            self.assertEqual(apps.get(), ([{"slug": "a"}], []))
+        self.assertEqual(out.getvalue().count("down"), 1)
+
+    def test_install_refreshes_the_list(self):
+        gate = Gate(Store(os.path.join(tempfile.mkdtemp(), "s.json")), {}, FakeHA(), lambda a, o: None)
+        gate.store.put_result("demo@2.0", {"verdict": "approved"})
+        gate.apps.until = float("inf")
+        gate.install("demo", "2.0")
+        self.assertEqual(gate.apps.until, 0)
 
 
 class SaveOptions(unittest.TestCase):
