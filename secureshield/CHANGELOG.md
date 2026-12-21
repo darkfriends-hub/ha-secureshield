@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+- Every line SecureShield writes to the app log now starts with date and time, in Home Assistant's time zone.
+- The log no longer fills up with successful page requests of the open panel. Failed requests, actions, scans and errors are still logged.
+- Long or multi-line messages, such as an error page from a proxy, are written as one line and cut after 500 characters.
+- Less load: the panel's app list is read from the Supervisor at most twice a minute instead of every 5 seconds, and a panel in a background tab stops asking. An update made outside the panel can take up to 30 seconds to show.
+- New: if the Supervisor does not return the app list, the reason is in the log.
+
 ## 0.3.0
 - New settings page in the panel ("Scan settings"): all options with plain explanations, the effect of the warn and block levels at a glance, and a list of permissions to block. Changes apply right away, without restarting the app.
 - Saving never starts a scan. When you turn background checks on, the first one runs after one full interval. Turning them off also stops a running check before its next app.

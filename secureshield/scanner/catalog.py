@@ -11,6 +11,8 @@ import threading
 import time
 import urllib.request
 
+from . import log
+
 REPO = "https://github.com/darkfriends-hub/ha-secureshield"
 URL = REPO + "/releases/download/catalog/secureshield-catalog.json"
 # Only this workflow on the main branch may sign. A fork, another branch or another workflow is refused.
@@ -111,7 +113,7 @@ class Catalog:
                 self.data, self.error, self.checked_at = new, None, time.time()
             except Exception as e:
                 self.error = str(e)
-                print("[catalog] refresh failed: %s" % e, flush=True)
+                log.say("catalog", "refresh failed: %s" % e)
 
     def age(self):
         return time.time() - self.data["generated_at"] if self.data else None

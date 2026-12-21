@@ -4,8 +4,8 @@ import threading
 import time
 import traceback
 
-from . import engine, images, options as settings, registry
-from .ha import HA
+from . import engine, images, log, options as settings, registry
+from .ha import HA, AppList
 
 OFFICIAL = "home-assistant/addons"  # its apps carry the Supervisor slug prefix "core"
 LOCAL_OFF = ("Not in the catalog. Scanning on this device is switched off (option local_scan), "
@@ -21,6 +21,7 @@ class Gate:
                  open_catalog=None):
         self.store, self.opts, self.ha, self.scan = store, options, ha or HA(), scan
         self.catalog, self.digest, self.open_catalog = catalog, digest, open_catalog
+        self.apps = AppList(self.ha)
         self.arch = images.host_arch()
         self.log = []
         self.busy = set()
@@ -33,8 +34,8 @@ class Gate:
         self.next_check = time.time()  # the first check runs right after the start
 
     def _say(self, msg):
-        print("[gate] " + msg, flush=True)
-        self.log = (self.log + ["%s %s" % (time.strftime("%H:%M:%S"), msg)])[-100:]
+        log.say("gate", msg)
+        self.log = (self.log + ["%s %s" % (time.strftime("%H:%M:%S"), log.clean(msg))])[-100:]
 
     def _interval(self):
         return max(15, int(self.opts.get("scan_interval_minutes", 60))) * 60
@@ -135,7 +136,10 @@ class Gate:
         if not self.store.overridden(k):
             self.check_digest(k)
         self._say("Installing %s" % k)
-        self.ha.update_app(slug)
+        try:
+            self.ha.update_app(slug)
+        finally:
+            self.apps.forget()
 
     def check_digest(self, k):
         """The Supervisor pulls by tag, so make sure the tag still points to the image the catalog approved."""
@@ -172,7 +176,7 @@ class Gate:
                     self._say("Auto-install of %s failed: %s" % (k, e))
 
     def loop(self):
-        print("[gate] background loop started", flush=True)
+        log.say("gate", "background loop started")
         while True:
             now = time.time()
             check = self.opts.get("auto_scan", True) and self.next_check <= now

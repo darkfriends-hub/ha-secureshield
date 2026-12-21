@@ -5,7 +5,7 @@ import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import backends, options, risk, source
+from . import backends, log, options, risk, source
 from .gate import LOCAL_OFF, Gate, key
 from .ha import HA
 
@@ -16,7 +16,12 @@ UI = os.path.join(os.path.dirname(__file__), "ui.html")
 def make_handler(gate, restrict):
     class H(BaseHTTPRequestHandler):
         def log_message(self, fmt, *a):
-            print("[web] " + fmt % a, flush=True)
+            log.say("web", fmt % a)
+
+        def log_request(self, code="-", size="-"):
+            # an open panel polls all the time, so successful reads are not worth a line
+            if self.command != "GET" or int(code) >= 400:
+                super().log_request(code, size)
 
         def _send(self, code, body, ctype="application/json", cache=None):
             raw = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -70,15 +75,9 @@ def make_handler(gate, restrict):
 
 
 def state(gate):
-    try:
-        pending = [{"slug": p["slug"], "name": p["name"], "installed": p["installed"], "latest": p["latest"],
-                    "key": key(p["slug"], p["latest"])} for p in gate.ha.pending_apps()]
-    except Exception:
-        pending = []
-    try:
-        installed = gate.ha.installed_apps()
-    except Exception:
-        installed = []
+    installed, pending = gate.apps.get()
+    pending = [{"slug": p["slug"], "name": p["name"], "installed": p["installed"], "latest": p["latest"],
+                "key": key(p["slug"], p["latest"])} for p in pending]
     return {"pending": pending, "installed": installed, "results": gate.store.data["results"], "overrides": gate.store.data["overrides"],
             "busy": sorted(gate.busy), "catalog": gate.catalog.status() if gate.catalog else None,
             "backends": backends.available(), "log": gate.log,
@@ -142,6 +141,6 @@ def route(gate, path, body):
 def serve(gate, port=8099, restrict=True):
     server = ThreadingHTTPServer(("0.0.0.0", port), make_handler(gate, restrict))
     server.daemon_threads = True
-    print("[web] listening on 0.0.0.0:%d (restrict=%s)" % (port, restrict), flush=True)
+    log.say("web", "listening on 0.0.0.0:%d (restrict=%s)" % (port, restrict))
     threading.Thread(target=gate.loop, daemon=True).start()
     server.serve_forever()
