@@ -4,7 +4,7 @@ configuration:
     description: "Lädt signierte Scan-Ergebnisse für die offiziellen Home-Assistant-Apps. Deine App-Liste verlässt dieses Gerät nicht."
   local_scan:
     name: "Auf diesem Gerät scannen"
-    description: "Braucht mehrere GB freien Speicher. Auf einem kleinen System kann ein Scan alles zum Hängen bringen."
+    description: "Geht nur mit einem selbst gebauten Image, das Grype oder Trivy enthält. Braucht mehrere GB freien Speicher. Auf einem kleinen System kann ein Scan alles zum Hängen bringen."
   scanner:
     name: "Scanner"
     description: "Grype ist der Standard. Beide zusammen finden mehr, brauchen aber etwa doppelt so viel Rechenarbeit."

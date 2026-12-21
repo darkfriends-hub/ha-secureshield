@@ -7,7 +7,7 @@ CHOICES = {"scanner": ("grype", "trivy", "both"), "arch": ("auto", "amd64", "aar
 SWITCHES = ("catalog", "local_scan", "fixable_only", "auto_scan", "auto_install", "notify", "low_resource")
 INTERVAL = (15, 1440)
 MAX_TOKEN = 500
-# same values as in config.yaml, used when an option is missing
+# same values as in config.yaml, used when an option is missing. The local scan options have no value there.
 DEFAULTS = {"catalog": True, "local_scan": False, "scanner": "grype", "arch": "auto", "fixable_only": True, "warn_severity": "high",
             "block_severity": "critical", "blocked_permissions": [], "auto_scan": True,
             "scan_interval_minutes": 60, "auto_install": False, "notify": True, "github_token": "",

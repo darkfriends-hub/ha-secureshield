@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+- Home Assistant now downloads a finished image from GitHub instead of building it on your device. This makes installing and updating much lighter on small systems.
+- Changed: Grype and Trivy are no longer part of the app, so it cannot scan on your device. The panel hides those settings, and a stored `local_scan: true` has no effect. Results come from the signed central catalog; apps outside it are shown as "Not checked".
+
 ## 0.4.0
 - The whole panel now looks and reads like the settings page. The numbers on top are the results of your apps, and a click on one shows only those apps.
 - Each card shows how many vulnerabilities of each severity count under your rules, coloured by what the rules do: pass, warn or block. The reason is written below.

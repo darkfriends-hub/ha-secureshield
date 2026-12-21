@@ -10,6 +10,7 @@ from .ha import HA, AppList
 OFFICIAL = "home-assistant/addons"  # its apps carry the Supervisor slug prefix "core"
 LOCAL_OFF = ("Not in the catalog. Scanning on this device is switched off (option local_scan), "
              "because it can overload systems with little memory.")
+NO_SCANNER = "Not in the catalog. This SecureShield contains no scanner, so it can only check apps from the catalog."
 
 
 def key(slug, version):
@@ -18,9 +19,10 @@ def key(slug, version):
 
 class Gate:
     def __init__(self, store, options, ha=None, scan=engine.scan_app, catalog=None, digest=registry.digest,
-                 open_catalog=None):
+                 open_catalog=None, can_scan=True):
         self.store, self.opts, self.ha, self.scan = store, options, ha or HA(), scan
         self.catalog, self.digest, self.open_catalog = catalog, digest, open_catalog
+        self.can_scan = can_scan  # False in the published image, which contains no scanner
         self.apps = AppList(self.ha)
         self.arch = images.host_arch()
         self.log = []
@@ -64,7 +66,11 @@ class Gate:
 
     @property
     def local_scan(self):
-        return bool(self.opts.get("local_scan", False))
+        return self.can_scan and bool(self.opts.get("local_scan", False))
+
+    def need_local_scan(self):
+        if not self.local_scan:
+            raise PermissionError(LOCAL_OFF if self.can_scan else NO_SCANNER)
 
     def from_catalog(self, app):
         """Result for an app definition from the catalog, or None if exactly this version is not in it."""
@@ -101,8 +107,7 @@ class Gate:
         return key(app["slug"], app["version"])
 
     def start_scan(self, app, k=None):
-        if not self.local_scan:
-            raise PermissionError(LOCAL_OFF)
+        self.need_local_scan()
         threading.Thread(target=self.scan_definition, args=(app, k), daemon=True).start()
 
     def scan_definition(self, app, k=None):
